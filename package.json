@@ -1,0 +1,10 @@
+{
+  "name": "eclipse-realms-of-eternity",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "ECLIPSE — Realms of Eternity: a 2D open-world action RPG in the browser.",
+  "scripts": {
+    "start": "python3 -m http.server 3003 --bind 0.0.0.0"
+  }
+}
