@@ -1,14 +1,8 @@
 // ECLIPSE — Realms of Eternity: content module
-// faction quests generated from factions
-export const FACTION_QUESTS = FACTIONS.map((f) => ({
-  id: 'fq_' + f.id, type: 'faction', faction: f.id, name: `Enemies of the ${f.name}`,
-  desc: `The enemies of the ${f.name} will pay in steel. Prove yourself to them.`,
-  objectives: [{ type: 'kill', count: 25, faction: f.rivals[0], label: `Slay 25 servants of ${FACTIONS.find((x) => x.id === f.rivals[0]).name}` }],
-  rewards: { xp: 400, gold: 320, rep: { [f.id]: 12 }, items: [itemReward(4, 'rare')] },
-  requireRep: 20,
-}));
-QUESTS.push(...FACTION_QUESTS);
+import { FACTIONS } from './d_biomes.js';
+
 const itemReward = (tier, rarity) => ({ item: { tier, rarity } });
+
 export const QUESTS = [
   {
     id: 'main1', type: 'main', name: 'Ashes of the Green Kingdom', auto: true,
@@ -80,6 +74,18 @@ export const QUESTS = [
     rewards: { xp: 340, gold: 300, rep: { void_cult: -10 }, items: [itemReward(4, 'rare')] },
   },
 ];
+
+// faction quests generated from factions
+export const FACTION_QUESTS = FACTIONS.map((f) => ({
+  id: 'fq_' + f.id, type: 'faction', faction: f.id, name: `Enemies of the ${f.name}`,
+  desc: `The enemies of the ${f.name} will pay in steel. Prove yourself to them.`,
+  objectives: [{ type: 'kill', count: 25, faction: f.rivals[0], label: `Slay 25 servants of ${FACTIONS.find((x) => x.id === f.rivals[0]).name}` }],
+  rewards: { xp: 400, gold: 320, rep: { [f.id]: 12 }, items: [itemReward(4, 'rare')] },
+  requireRep: 20,
+}));
+QUESTS.push(...FACTION_QUESTS);
+
+// ---------------- WORLD EVENTS ----------------
 export const WORLD_EVENTS = [
   { id: 'demon_invasion', name: 'Demon Invasion', desc: 'The Demon Legion is burning the village. Defend it.', color: '#ff6a3a', weight: 14, minTier: 1, duration: 45 },
   { id: 'skeleton_army', name: 'Skeleton Army', desc: 'The dead are marching on the living.', color: '#d8d4c0', weight: 14, minTier: 1, duration: 45 },
@@ -90,8 +96,3 @@ export const WORLD_EVENTS = [
   { id: 'patrol', name: 'Enemy Patrol', desc: 'A warband is moving through the region.', color: '#e8a03a', weight: 18, minTier: 1, duration: 30 },
   { id: 'night_invasion', name: 'Night Invasion', desc: 'Under the eclipse, the dark feels invited.', color: '#8a8ae0', weight: 6, minTier: 2, duration: 55, nightOnly: true },
 ];
-// colors for shapes
-export const ELEMENT_COLORS = {
-  fire: '#ff8a3a', ice: '#8fd4ff', lightning: '#e8e85a', nature: '#9be36a', dark: '#c48bff',
-  holy: '#ffe9a8', blood: '#e05a5a', void: '#b79bff', necrotic: '#b8b48e', poison: '#9be36a', none: '#e8e4d8',
-};
