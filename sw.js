@@ -1,9 +1,9 @@
-const CACHE = 'eclipse-v2';
+const CACHE = 'eclipse-v3';
 const ASSETS = [
   './', './index.html', './manifest.json',
   './css/style.css',
   './src/main.js','./src/game.js','./src/entities.js','./src/ui.js','./src/render.js','./src/world.js','./src/data.js','./src/audio.js','./src/utils.js',
-  './icons/icon-192.png','./icons/icon-512.png'
+  './icons/icon-192.png'
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).catch(()=>{}));
