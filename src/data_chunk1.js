@@ -1,0 +1,1 @@
+export const TILE=32;export const WORLD_W=200;export const WORLD_H=120;
