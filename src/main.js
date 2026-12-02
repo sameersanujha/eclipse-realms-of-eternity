@@ -22,6 +22,7 @@ ui.mouse = input.mouse;
 let started = false;
 ui.showMenu();
 
+// ---------------- menu wiring ----------------
 function beginGame(classId, seed) {
   audio.init();
   game.newGame(classId, seed);
@@ -66,6 +67,7 @@ document.getElementById('btnStart').addEventListener('click', () => {
   beginGame(ui.classChoice, seed);
 });
 
+// ---------------- input ----------------
 window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
@@ -114,6 +116,7 @@ window.addEventListener('mouseup', (e) => {
 });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
+// ---------------- touch controls ----------------
 const tcJoy = document.getElementById('tcJoy');
 const tcKnob = document.getElementById('tcKnob');
 let joyTouchId = null, joyCenter = null;
@@ -177,11 +180,13 @@ const tcR = document.getElementById('tcR'); if (tcR) tcR.addEventListener('touch
 const tcP1 = document.getElementById('tcP1'); if (tcP1) tcP1.addEventListener('touchstart', (e)=>{e.preventDefault();ui.quickPotion('health');},{passive:false});
 const tcP2 = document.getElementById('tcP2'); if (tcP2) tcP2.addEventListener('touchstart', (e)=>{e.preventDefault();ui.quickPotion('mana');},{passive:false});
 
+// show touch controls when touch available
 if ('ontouchstart' in window) {
   const tc = document.getElementById('touchControls');
   if (tc) tc.classList.remove('hidden');
 }
 
+// ---------------- main loop ----------------
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
@@ -206,6 +211,7 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 
+// expose for debugging in the console without polluting gameplay
 window.ECLIPSE = { game, ui, renderer };
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
