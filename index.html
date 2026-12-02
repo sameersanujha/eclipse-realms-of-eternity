@@ -1,1 +1,126 @@
-PASTE_INDEX_HTML_HERE
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>ECLIPSE — Realms of Eternity</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#d8b45a" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="apple-touch-icon" href="icons/icon-192.png" />
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+  <div id="hud" class="hidden">
+    <div class="hud-left">
+      <div class="portrait" id="portrait">
+        <canvas id="portraitCanvas" width="64" height="64"></canvas>
+        <div class="lvl" id="hudLevel">1</div>
+      </div>
+      <div class="bars">
+        <div class="bar hp"><div class="fill" id="hpFill"></div><span id="hpText">100 / 100</span></div>
+        <div class="bar mp"><div class="fill" id="mpFill"></div><span id="mpText">50 / 50</span></div>
+        <div class="bar xp"><div class="fill" id="xpFill"></div><span id="xpText">0 / 40</span></div>
+        <div class="hud-sub">
+          <span id="hudClass" class="tag">Soldier</span>
+          <span id="hudBiome" class="tag dim">Green Kingdom</span>
+          <span id="hudGold" class="gold">◈ 0</span>
+        </div>
+      </div>
+      <div class="buffs" id="buffs"></div>
+      <div class="quest-tracker" id="questTracker"></div>
+    </div>
+    <div class="hud-right">
+      <div class="minimap-wrap">
+        <canvas id="minimap" width="200" height="120"></canvas>
+        <div class="minimap-label" id="minimapLabel">Green Kingdom</div>
+        <div class="clock" id="clock">☀ Day</div>
+      </div>
+      <div class="faction-mini" id="factionMini"></div>
+    </div>
+    <div class="boss-bar hidden" id="bossBar">
+      <div class="boss-name" id="bossName">SKELETON KING</div>
+      <div class="boss-hp"><div class="boss-fill" id="bossFill"></div></div>
+      <div class="boss-phase" id="bossPhase">Phase I</div>
+    </div>
+    <div class="ability-bar" id="abilityBar"></div>
+    <div class="hud-hints">
+      <span><b>WASD</b> move</span><span><b>LMB</b> attack</span><span><b>Space</b> dash</span>
+      <span><b>Q/E/R</b> abilities</span><span><b>F</b> interact</span><span><b>I</b> bag</span>
+      <span><b>C</b> hero</span><span><b>J</b> journal</span><span><b>M</b> map</span><span><b>~</b> admin</span><span><b>Esc</b> menu</span>
+    </div>
+    <div class="toasts" id="toasts"></div>
+    <div class="progress-toast hidden" id="progressToast"><span id="progressLabel"></span><div class="pt-bar"><div id="progressFill"></div></div></div>
+    <div class="interact-prompt hidden" id="interactPrompt">Press <b>F</b> to speak</div>
+    <div class="banner hidden" id="banner"><div class="banner-main" id="bannerMain"></div><div class="banner-sub" id="bannerSub"></div></div>
+    <div class="world-event hidden" id="worldEvent"></div>
+  </div>
+  <div id="overlays"></div>
+  <div id="damageLayer"></div>
+  <div id="touchControls" class="touch-controls hidden">
+    <div class="tc-joy" id="tcJoy">
+      <div class="tc-knob" id="tcKnob"></div>
+    </div>
+    <div class="tc-buttons">
+      <button class="tc-btn tc-attack" id="tcAttack">⚔</button>
+      <div class="tc-row">
+        <button class="tc-btn" id="tcDash">↪</button>
+        <button class="tc-btn" id="tcInv">🎒</button>
+      </div>
+      <div class="tc-row">
+        <button class="tc-btn" id="tcQ">Q</button>
+        <button class="tc-btn" id="tcE">E</button>
+        <button class="tc-btn" id="tcR">R</button>
+      </div>
+      <div class="tc-row">
+        <button class="tc-btn" id="tcP1">1</button>
+        <button class="tc-btn" id="tcP2">2</button>
+        <button class="tc-btn" id="tcMenu">☰</button>
+      </div>
+    </div>
+  </div>
+  <div id="townMapPop" class="town-map-pop hidden">
+    <div class="tmp-head">Beginner Town Map <button class="x" id="tmpClose">✕</button></div>
+    <canvas id="townMapCanvas" width="260" height="180"></canvas>
+  </div>
+  <div id="menu" class="screen">
+    <div class="menu-bg"></div>
+    <div class="menu-inner">
+      <div class="logo">
+        <div class="logo-main">ECLIPSE</div>
+        <div class="logo-sub">REALMS OF ETERNITY</div>
+      </div>
+      <p class="tagline">Eight realms. Seven evil factions. One secret that gods died to keep.</p>
+      <div class="menu-buttons" id="menuButtons">
+        <button class="btn primary" id="btnNew">New Game</button>
+        <button class="btn" id="btnContinue">Continue</button>
+      </div>
+      <div class="menu-footer">
+        <span id="metaInfo">The Immortal sleeps.</span>
+        <button class="link-btn" id="btnControls">Controls &amp; Systems</button>
+      </div>
+    </div>
+  </div>
+  <div id="classSelect" class="screen hidden">
+    <div class="cs-head">
+      <h1>Choose Your Path</h1>
+      <p class="muted">Thirteen mortal classes. One legend. Classes play differently: weapons, magic, passives and ultimates.</p>
+      <div class="seed-row">
+        <label>World seed <input id="seedInput" value="" placeholder="random" /></label>
+        <button class="btn small" id="btnRandomSeed">↻ Reroll</button>
+      </div>
+    </div>
+    <div class="class-grid" id="classGrid"></div>
+    <div class="cs-foot">
+      <button class="btn ghost" id="btnBackMenu">← Back</button>
+      <div class="cs-detail" id="classDetail"></div>
+      <button class="btn primary" id="btnStart" disabled>Begin the Eclipse</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
