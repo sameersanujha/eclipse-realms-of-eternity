@@ -14,6 +14,7 @@
 <body>
 <div id="app">
   <canvas id="game"></canvas>
+
   <div id="hud" class="hidden">
     <div class="hud-left">
       <div class="portrait" id="portrait">
@@ -33,6 +34,7 @@
       <div class="buffs" id="buffs"></div>
       <div class="quest-tracker" id="questTracker"></div>
     </div>
+
     <div class="hud-right">
       <div class="minimap-wrap">
         <canvas id="minimap" width="200" height="120"></canvas>
@@ -41,25 +43,31 @@
       </div>
       <div class="faction-mini" id="factionMini"></div>
     </div>
+
     <div class="boss-bar hidden" id="bossBar">
       <div class="boss-name" id="bossName">SKELETON KING</div>
       <div class="boss-hp"><div class="boss-fill" id="bossFill"></div></div>
       <div class="boss-phase" id="bossPhase">Phase I</div>
     </div>
+
     <div class="ability-bar" id="abilityBar"></div>
+
     <div class="hud-hints">
       <span><b>WASD</b> move</span><span><b>LMB</b> attack</span><span><b>Space</b> dash</span>
       <span><b>Q/E/R</b> abilities</span><span><b>F</b> interact</span><span><b>I</b> bag</span>
       <span><b>C</b> hero</span><span><b>J</b> journal</span><span><b>M</b> map</span><span><b>~</b> admin</span><span><b>Esc</b> menu</span>
     </div>
+
     <div class="toasts" id="toasts"></div>
     <div class="progress-toast hidden" id="progressToast"><span id="progressLabel"></span><div class="pt-bar"><div id="progressFill"></div></div></div>
     <div class="interact-prompt hidden" id="interactPrompt">Press <b>F</b> to speak</div>
     <div class="banner hidden" id="banner"><div class="banner-main" id="bannerMain"></div><div class="banner-sub" id="bannerSub"></div></div>
     <div class="world-event hidden" id="worldEvent"></div>
   </div>
+
   <div id="overlays"></div>
   <div id="damageLayer"></div>
+
   <div id="touchControls" class="touch-controls hidden">
     <div class="tc-joy" id="tcJoy">
       <div class="tc-knob" id="tcKnob"></div>
@@ -82,10 +90,12 @@
       </div>
     </div>
   </div>
+
   <div id="townMapPop" class="town-map-pop hidden">
     <div class="tmp-head">Beginner Town Map <button class="x" id="tmpClose">✕</button></div>
     <canvas id="townMapCanvas" width="260" height="180"></canvas>
   </div>
+
   <div id="menu" class="screen">
     <div class="menu-bg"></div>
     <div class="menu-inner">
@@ -104,6 +114,7 @@
       </div>
     </div>
   </div>
+
   <div id="classSelect" class="screen hidden">
     <div class="cs-head">
       <h1>Choose Your Path</h1>
@@ -121,6 +132,7 @@
     </div>
   </div>
 </div>
+<script type="module" src="src/tileset.js"></script>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>
