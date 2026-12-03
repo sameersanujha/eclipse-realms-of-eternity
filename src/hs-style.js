@@ -170,28 +170,28 @@ export const CSS = `
 .hs-info .corner.tr{top:5px; right:5px; border-top-width:1px; border-right-width:1px}
 .hs-info .corner.bl{bottom:5px; left:5px; border-bottom-width:1px; border-left-width:1px}
 .hs-info .corner.br{bottom:5px; right:5px; border-bottom-width:1px; border-right-width:1px}
-.hs-ihead .hs-role{font-family:var(--mono); font-size:8.5px; letter-spacing:2.6px; text-transform:uppercase; color:#9a8d74}
+.hs-ihead .hs-role{font-family:var(--mono); font-size:9.5px; letter-spacing:2.4px; text-transform:uppercase; color:#b3a284}
 .hs-ihead h2{margin:3px 0 0; font-family:Georgia,'Times New Roman',serif; font-weight:400;
   font-size:clamp(20px,1.9vw,28px); letter-spacing:2.6px; text-transform:uppercase; line-height:1.1;
   text-shadow:0 2px 16px #000}
 .hs-ihead .hs-subline{margin-top:5px; font-size:10.5px; letter-spacing:1.6px; color:#a99c85; text-transform:uppercase}
 .hs-idivider{height:1px; margin:11px 0 10px;
   background:linear-gradient(90deg,rgba(217,182,111,.05),rgba(217,182,111,.42),rgba(217,182,111,.05))}
-.hs-idesc{margin:0 0 9px; font-size:11px; line-height:1.6; color:#a49b8a}
+.hs-idesc{margin:0 0 9px; font-size:11.5px; line-height:1.6; color:#b7ae9d}
 .hs-chips{display:flex; flex-wrap:wrap; gap:5px; margin-bottom:12px}
-.hs-chip{font-size:8px; letter-spacing:1.5px; text-transform:uppercase; color:#c9bea4;
+.hs-chip{font-size:9px; letter-spacing:1.4px; text-transform:uppercase; color:#d3c8ad;
   padding:3px 7px; border:1px solid rgba(217,182,111,.22); background:rgba(14,12,21,.8)}
 
 .hs-sh{display:flex; align-items:center; gap:8px; margin:9px 0 6px;
-  font-family:var(--mono); font-size:8.5px; letter-spacing:2.8px; text-transform:uppercase; color:#9d917a}
+  font-family:var(--mono); font-size:9.5px; letter-spacing:2.6px; text-transform:uppercase; color:#b9ab8c}
 .hs-sh::after{content:""; flex:1; height:1px; background:linear-gradient(90deg,rgba(217,182,111,.28),transparent)}
 .hs-rows{display:grid; gap:5px}
 .hs-row{display:grid; grid-template-columns:16px 44px 1fr 54px; align-items:center; gap:7px}
 .hs-row .ic{width:14px; height:14px; display:grid; place-items:center; opacity:.95}
 .hs-row .ic svg{width:13px; height:13px}
-.hs-row .lbl{font-family:var(--mono); font-size:8px; letter-spacing:1.4px; color:#8f87a0; text-transform:uppercase}
+.hs-row .lbl{font-family:var(--mono); font-size:9px; letter-spacing:1.3px; color:#aaa2b8; text-transform:uppercase}
 .hs-row .track{height:6px; background:rgba(6,5,10,.92); border:1px solid rgba(217,182,111,.14); overflow:hidden; position:relative}
-.hs-row .fill{height:100%; width:0; border-radius:1px; transition:width .8s cubic-bezier(.2,.9,.2,1);
+.hs-row .fill{display:block; height:100%; width:0; border-radius:1px; transition:width .8s cubic-bezier(.2,.9,.2,1);
   box-shadow:0 0 12px currentColor, inset 0 0 6px rgba(255,255,255,.25)}
 .hs-row .val{font-family:var(--mono); font-size:9.5px; color:#e2d9c4; text-align:right}
 
@@ -199,8 +199,8 @@ export const CSS = `
   border:1px solid rgba(217,182,111,.18); background:linear-gradient(120deg,rgba(217,182,111,.08),rgba(10,8,16,.4))}
 .hs-passive .pi{width:26px; height:26px; flex:none; display:grid; place-items:center; font-size:13px;
   border:1px solid rgba(217,182,111,.35); color:#f0d89a; background:rgba(9,7,14,.7)}
-.hs-passive b{display:block; font-size:11px; letter-spacing:.6px; color:#ecdfc2}
-.hs-passive span{display:block; margin-top:2px; font-size:10.5px; line-height:1.5; color:#9c9382}
+.hs-passive b{display:block; font-size:11.5px; letter-spacing:.6px; color:#ecdfc2}
+.hs-passive span{display:block; margin-top:2px; font-size:10.5px; line-height:1.5; color:#aaa190}
 
 .hs-abs{display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin-top:2px}
 .hs-ab{position:relative; aspect-ratio:1; display:grid; place-items:center; cursor:help;
@@ -209,9 +209,9 @@ export const CSS = `
   transition:border-color .2s, box-shadow .2s, transform .2s}
 .hs-ab:hover{border-color:rgba(217,182,111,.65); box-shadow:0 0 20px rgba(168,85,247,.25); transform:translateY(-2px)}
 .hs-ab .g{font-size:17px; filter:drop-shadow(0 2px 6px #000)}
-.hs-ab .k{position:absolute; bottom:3px; right:4px; font-family:var(--mono); font-size:7px; color:#8e836e}
-.hs-ab .nm{position:absolute; inset:auto 2px 10px; text-align:center; font-size:6.5px; letter-spacing:.6px;
-  text-transform:uppercase; color:#a99d86; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.hs-ab .k{position:absolute; bottom:3px; right:4px; font-family:var(--mono); font-size:8px; color:#9d9178}
+.hs-ab .nm{position:absolute; inset:auto 3px 11px; text-align:center; font-size:8px; letter-spacing:.5px;
+  text-transform:uppercase; color:#bcae94; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .hs-ab.ult{border-color:rgba(217,182,111,.45);
   background:radial-gradient(circle at 50% 30%, rgba(150,90,40,.5), rgba(12,8,14,.96) 72%)}
 .hs-tip{position:absolute; left:50%; bottom:calc(100% + 8px); transform:translate(-50%,4px);
@@ -230,7 +230,7 @@ export const CSS = `
 .hs-sealed b{display:block; margin-top:6px; font-size:11px; letter-spacing:1.6px; color:#e2cfa4; text-transform:uppercase}
 .hs-sealed p{margin:6px 0 0; font-size:10.5px; line-height:1.6; color:#9b917e}
 
-.hs-note{margin-top:9px; font-family:var(--mono); font-size:8px; letter-spacing:1.4px; color:#6f6880; text-align:center}
+.hs-note{margin-top:9px; font-family:var(--mono); font-size:9px; letter-spacing:1.3px; color:#8b8399; text-align:center}
 
 .hs-modal{position:fixed; inset:0; z-index:60; display:grid; place-items:center; padding:20px;
   background:rgba(4,3,8,.8); backdrop-filter:blur(5px)}
@@ -273,16 +273,17 @@ export const CSS = `
 }
 @media (max-height:840px){
   .hs-ihead h2{font-size:clamp(18px,1.7vw,23px)}
-  .hs-idesc{font-size:10px; line-height:1.5; margin-bottom:7px}
-  .hs-sh{margin:6px 0 4px}
+  .hs-idesc{font-size:10.5px; line-height:1.5; margin-bottom:7px}
+  .hs-sh{margin:6px 0 4px; font-size:9px}
   .hs-rows{gap:3px}
   .hs-row .track{height:5px}
+  .hs-row .lbl{font-size:8.4px}
   .hs-chips{margin-bottom:8px; gap:4px}
   .hs-chips .hs-chip{padding:2px 6px}
   .hs-passive{padding:6px 8px}
-  .hs-passive span{font-size:9.5px; line-height:1.45}
+  .hs-passive span{font-size:9.8px; line-height:1.45}
   .hs-ab .g{font-size:14px}
-  .hs-ab .nm{font-size:6px}
+  .hs-ab .nm{font-size:7.2px}
   .hs-idivider{margin:8px 0 7px}
 }
 @media (max-width:720px){
