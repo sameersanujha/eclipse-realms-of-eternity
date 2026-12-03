@@ -1,9 +1,9 @@
-const CACHE = 'eclipse-v4';
+const CACHE = 'eclipse-v5';
 const ASSETS = [
   './', './index.html', './manifest.json',
   './css/style.css',
-  './src/main.js','./src/game.js','./src/entities.js','./src/ui.js','./src/render.js','./src/world.js','./src/data.js','./src/d_core.js','./src/d_biomes.js','./src/d_enemies.js','./src/d_abilities.js','./src/d_classes.js','./src/d_classes_a.js','./src/d_classes_b.js','./src/d_items.js','./src/d_bosses.js','./src/d_quests.js','./src/d_skills.js','./src/d_rarities.js','./src/audio.js','./src/utils.js',
-  './icons/icon-192.png'
+  './src/main.js','./src/game.js','./src/entities.js','./src/ui.js','./src/render.js','./src/world.js','./src/data.js','./src/d_core.js','./src/d_biomes.js','./src/d_enemies.js','./src/d_abilities.js','./src/d_classes.js','./src/d_classes_a.js','./src/d_classes_b.js','./src/d_items.js','./src/d_bosses.js','./src/d_quests.js','./src/d_skills.js','./src/d_rarities.js','./src/tileset.js','./src/audio.js','./src/utils.js',
+  './assets/tiles.png','./assets/sprites/source.png'
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).catch(()=>{}));
