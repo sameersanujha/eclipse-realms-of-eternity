@@ -2,8 +2,8 @@
 // ECLIPSE — Hero Select  (cinematic character-selection screen)
 // Re-skins the existing class screen; all gameplay wiring is reused:
 //   #btnStart (claim) · #btnBackMenu · #seedInput/#btnRandomSeed · class cards
-// Art is drawn as vector "concept silhouettes" so it ships without binaries;
-// drop assets/characters/<id>/portrait.png in later and it is used instead.
+// Painted portraits are optional: drop assets/characters/<id>/portrait.webp
+// (or .png) and it replaces the vector concept figure for that class.
 // ============================================================================
 import { CLASSES, ABILITIES } from './data.js';
 import { TAGS, characterSVG, BG_SVG } from './hs-art.js';
@@ -406,7 +406,11 @@ function decorate(ui) {
       const art = card.querySelector('.hs-art');
       if (art) { img.className = 'hs-painted'; art.appendChild(img); }
     };
-    img.src = `assets/characters/${c.id}/portrait.png`;
+    img.onerror = () => {
+      img.onerror = () => { img.onerror = null; };
+      img.src = `assets/characters/${c.id}/portrait.png`;
+    };
+    img.src = `assets/characters/${c.id}/portrait.webp`;
 
     card.onmouseenter = () => {
       card.classList.add('hovered');
