@@ -1,338 +1,467 @@
-// Hero select — the fanned "Claim your hero" carousel.
-// Re-skins the existing class grid (src/ui.js) without touching the game logic:
-// the cards keep their original click handlers, so picking a hero still works.
-import { CLASSES } from './data.js';
+// ============================================================================
+// ECLIPSE — Hero Select  (cinematic character-selection screen)
+// Re-skins the existing class screen; all gameplay wiring is reused:
+//   #btnStart (claim) · #btnBackMenu · #seedInput/#btnRandomSeed · class cards
+// Art is drawn as vector "concept silhouettes" so it ships without binaries;
+// drop assets/characters/<id>/portrait.png in later and it is used instead.
+// ============================================================================
+import { CLASSES, ABILITIES } from './data.js';
+import { TAGS, characterSVG, BG_SVG } from './hs-art.js';
+import { CSS } from './hs-style.js';
 
-const TAGS = {
-  mage: ['Magic', 'Area Damage', 'Fragile'],
-  druid: ['Nature', 'Support', 'Adaptive'],
-  soldier: ['Melee', 'Tank', 'Simple'],
-  skeleton: ['Melee', 'Lucky', 'Unbreakable'],
-  necromancer: ['Magic', 'Summons', 'Support'],
-  demon: ['Melee', 'Brute', 'Fearless'],
-  spearman: ['Melee', 'Reach', 'Tactical'],
-  archer: ['Ranged', 'Hunter', 'Precision'],
-  healer: ['Support', 'Holy', 'Sustain'],
-  assassin: ['Melee', 'Stealth', 'Burst'],
-  paladin: ['Melee', 'Tank', 'Holy'],
-  warlock: ['Magic', 'Ranged', 'Risk'],
-  monk: ['Melee', 'Speed', 'Complex'],
-  immortal: ['Secret', 'All', 'Impossible'],
-};
+const SOUND_KEY = 'eclipse.hs.sound';
+const FX_KEY = 'eclipse.hs.fx';
+const soundOn = () => localStorage.getItem(SOUND_KEY) !== '0';
+const fxOn = () => localStorage.getItem(FX_KEY) !== '0';
 
-const CSS = `
-#classSelect.hs{
-  position:relative; width:100%; height:100%; overflow:hidden; padding:6px 16px 12px;
-  justify-content:center;
-  background:
-    radial-gradient(ellipse 78% 58% at 50% 44%, rgba(116,84,168,.20), rgba(5,5,9,0) 62%),
-    radial-gradient(ellipse 66% 46% at 50% 112%, rgba(128,86,180,.28), rgba(5,5,9,0) 60%),
-    radial-gradient(ellipse at 50% 22%, #16131f 0%, #08070c 58%, #05050a 100%);
-}
-#classSelect.hs::before{
-  content:""; position:absolute; inset:0; pointer-events:none;
-  background:
-    radial-gradient(circle 330px at 50% 46%, transparent 58%, rgba(168,140,224,.10) 59%, transparent 61%),
-    radial-gradient(circle 470px at 50% 46%, transparent 58%, rgba(168,140,224,.07) 59%, transparent 61%),
-    radial-gradient(circle 640px at 50% 46%, transparent 58%, rgba(168,140,224,.05) 59%, transparent 61%),
-    conic-gradient(from 210deg at 50% 46%, rgba(130,96,190,.10), rgba(0,0,0,0) 22%, rgba(130,96,190,.08) 48%, rgba(0,0,0,0) 72%, rgba(130,96,190,.10));
-  filter: blur(6px);
-  opacity:.85;
-}
-#classSelect.hs::after{
-  content:""; position:absolute; inset:0; pointer-events:none;
-  background:
-    radial-gradient(circle at 20% 20%, rgba(190,160,240,.10), transparent 26%),
-    radial-gradient(circle at 82% 30%, rgba(190,160,240,.08), transparent 30%),
-    radial-gradient(circle at 30% 90%, rgba(190,160,240,.10), transparent 30%),
-    radial-gradient(circle at 72% 88%, rgba(190,160,240,.09), transparent 28%);
-  mix-blend-mode: screen;
-}
-#classSelect.hs .cs-head{padding-top:4px}
-#classSelect.hs .cs-head h1{
-  display:flex; align-items:center; justify-content:center; gap:clamp(8px,2vw,20px);
-  font-family:Georgia,'Times New Roman',serif; font-weight:400; white-space:nowrap;
-  font-size:clamp(16px,2.1vw,26px); letter-spacing:clamp(2.5px,.6vw,8px); color:#f0e5c6;
-  text-shadow:0 2px 16px #000,0 0 34px rgba(240,220,170,.18);
-}
-#classSelect.hs .cs-head h1::before,
-#classSelect.hs .cs-head h1::after{
-  content:""; display:block; height:1px; width:min(210px,20vw);
-  background:linear-gradient(90deg,transparent,rgba(216,196,150,.6),transparent);
-}
-#classSelect.hs .cs-head p{display:none}
-#classSelect.hs .cs-head .seed-row{display:none}
-#classSelect.hs .cs-foot .seed-row{
-  display:flex; align-items:center; gap:8px; margin:0 0 0 10px;
-  font-family:var(--mono); font-size:9px; letter-spacing:1.2px; color:#777264; opacity:.6;
-}
-#classSelect.hs .cs-foot .seed-row input{width:118px; padding:3px 6px; font-size:10px}
-#classSelect.hs .cs-foot .seed-row .btn{padding:4px 9px; font-size:9px}
-@media (max-width:900px){ #classSelect.hs .cs-foot .seed-row{display:none} }
-#classSelect.hs .cs-head::after{
-  content:"◆"; display:block; text-align:center; margin-top:7px;
-  font-size:7px; color:rgba(216,196,150,.6);
-}
-#classSelect.hs .hs-stage{
-  position:relative; width:100%; max-width:1440px; margin:0 auto;
-  flex:0 0 auto; height:clamp(340px, 56vh, 505px); display:block;
-}
-#classSelect.hs .hs-card{
-  position:absolute; left:50%; top:50%; width:298px; height:464px;
-  padding:26px 22px 54px; display:flex; flex-direction:column; align-items:center;
-  background:linear-gradient(180deg,#191722 0%,#0b0b11 46%,#07070b 100%);
-  clip-path:polygon(0 0,100% 0,100% 79%,50% 100%,0 79%);
-  box-shadow:inset 0 0 0 1px rgba(206,184,136,.18),0 34px 70px rgba(0,0,0,.7);
-  border:0; border-radius:0;
-  transition:transform .5s cubic-bezier(.2,.8,.25,1),opacity .35s ease,filter .35s ease,box-shadow .35s ease;
-  will-change:transform;
-}
-#classSelect.hs .hs-card:hover{transform:none;box-shadow:inset 0 0 0 1px rgba(206,184,136,.28),0 34px 70px rgba(0,0,0,.7)}
-#classSelect.hs .hs-card .hs-crown{
-  width:74px; height:20px; flex:none;
-  clip-path:polygon(0 100%,6% 32%,27% 62%,50% 0,73% 62%,94% 32%,100% 100%);
-  background:linear-gradient(180deg,#efe0b4,#9c854e 40%,#191722 41%,#0b0b11);
-  filter:drop-shadow(0 2px 6px rgba(0,0,0,.8));
-  opacity:.9;
-}
-#classSelect.hs .hs-medal{
-  width:132px; height:132px; margin-top:10px; flex:none; border-radius:50%;
-  display:grid; place-items:center; position:relative; overflow:hidden;
-  background:radial-gradient(circle at 50% 32%,#211e2b,#0a0a10 72%);
-  box-shadow:0 0 0 1px rgba(206,184,136,.4),0 0 0 6px #0b0b10,0 0 0 7px rgba(206,184,136,.22),inset 0 0 30px #000;
-  transition:box-shadow .35s ease;
-}
-#classSelect.hs .hs-medal::before{
-  content:""; position:absolute; inset:-40%;
-  background:radial-gradient(circle at 30% 20%,rgba(190,160,240,.22),transparent 42%),
-             radial-gradient(circle at 72% 78%,rgba(190,160,240,.16),transparent 40%);
-  filter:blur(8px);
-}
-#classSelect.hs .hs-medal span{font-size:56px;line-height:1;filter:drop-shadow(0 6px 12px #000);position:relative}
-#classSelect.hs .hs-name{
-  margin-top:16px; font-family:Georgia,'Times New Roman',serif; font-weight:400;
-  font-size:22px; letter-spacing:3px; text-transform:uppercase; text-align:center;
-  text-shadow:0 2px 12px #000,0 0 30px rgba(0,0,0,.9);
-}
-#classSelect.hs .hs-desc{
-  margin-top:9px; max-width:226px; max-height:64px; overflow:hidden;
-  text-align:center; font-size:11.5px; line-height:1.55; color:#8e8878;
-}
-#classSelect.hs .hs-tags{
-  margin-top:auto; padding-bottom:26px; display:flex; flex-direction:column; gap:6px; width:176px;
-}
-#classSelect.hs .hs-tag{
-  padding:5px 8px; text-align:center; font-size:10px; letter-spacing:1.6px;
-  text-transform:uppercase; color:#c7c0ac;
-  background:linear-gradient(180deg,rgba(28,27,36,.96),rgba(11,11,16,.96));
-  border:1px solid rgba(200,184,140,.20);
-  box-shadow:0 2px 8px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.035);
-}
-#classSelect.hs .hs-card::after{
-  content:""; position:absolute; inset:9px; pointer-events:none;
-  clip-path:polygon(0 0,100% 0,100% 79.6%,50% 98.4%,0 79.6%);
-  border:1px solid rgba(206,184,136,.13);
-}
-#classSelect.hs .hs-card.sel{
-  box-shadow:inset 0 0 0 1px rgba(240,215,150,.55),0 36px 90px rgba(0,0,0,.8),0 0 70px rgba(150,110,210,.25);
-}
-#classSelect.hs .hs-card.sel .hs-medal{
-  box-shadow:0 0 0 1px #e8d29a,0 0 0 6px #0b0b10,0 0 0 7px rgba(232,210,154,.6),0 0 40px rgba(150,110,210,.4),inset 0 0 30px #000;
-}
-#classSelect.hs .hs-card.locked{filter:grayscale(.65) brightness(.72)}
-#classSelect.hs .hs-seal{
-  position:absolute; top:20%; right:20px; writing-mode:vertical-rl;
-  padding:7px 3px; font-family:var(--mono); font-size:8px; letter-spacing:3px;
-  color:#c49a62; border:1px solid rgba(196,154,98,.38); background:rgba(10,8,6,.6);
-}
-#classSelect.hs .hs-corner{
-  position:absolute; width:24px; height:24px; pointer-events:none;
-  border-color:rgba(200,178,132,.34); border-style:solid; border-width:0;
-}
-#classSelect.hs .hs-corner.tl{top:14px;left:14px;border-top-width:1px;border-left-width:1px}
-#classSelect.hs .hs-corner.tr{top:14px;right:14px;border-top-width:1px;border-right-width:1px}
-#classSelect.hs .hs-corner.bl{bottom:22%;left:16px;border-bottom-width:1px;border-left-width:1px;transform:rotate(-22deg)}
-#classSelect.hs .hs-corner.br{bottom:22%;right:16px;border-bottom-width:1px;border-right-width:1px;transform:rotate(22deg)}
-#classSelect.hs .hs-controls{
-  display:flex; align-items:center; justify-content:center; gap:clamp(8px,2vw,26px);
-  width:100%; padding:2px 0 4px;
-}
-#classSelect.hs .hs-arrow{
-  all:unset; cursor:pointer; padding:6px 16px; line-height:1;
-  font-size:38px; color:#cfc3a1; opacity:.75;
-  text-shadow:0 2px 12px #000;
-  transition:transform .15s ease,opacity .15s ease,color .15s ease;
-}
-#classSelect.hs .hs-arrow:hover{opacity:1; color:#f2e4bc; transform:scale(1.14)}
-#classSelect.hs .hs-claim{
-  all:unset; box-sizing:border-box; text-align:center; cursor:pointer;
-  min-width:min(352px,72vw); padding:15px 30px;
-  font-family:Georgia,'Times New Roman',serif; font-size:clamp(15px,1.6vw,19px); letter-spacing:clamp(2px,.4vw,3px);
-  text-transform:uppercase; color:#efe3c2;
-  background:linear-gradient(180deg,#2c1838 0%,#1c1024 48%,#120b18 100%);
-  border:1px solid rgba(198,170,112,.55);
-  box-shadow:0 0 0 4px #06060a,0 0 0 5px rgba(198,170,112,.32),0 16px 44px rgba(0,0,0,.75),inset 0 0 30px rgba(150,100,205,.18);
-  transition:filter .15s ease,box-shadow .2s ease;
-}
-#classSelect.hs .hs-claim:hover{filter:brightness(1.25)}
-#classSelect.hs .hs-claim:disabled{opacity:.4; cursor:default; filter:none}
-#classSelect.hs .cs-foot{max-width:1440px; padding-top:6px}
-#classSelect.hs .cs-detail{display:none}
-#classSelect.hs #btnStart{display:none}
-#classSelect.hs .cs-foot .btn{font-size:9px; padding:5px 12px; letter-spacing:1.6px; opacity:.7}
-#classSelect.hs .cs-foot .btn:hover{opacity:1}
-#classSelect.hs .seed-row{
-  margin-top:2px; gap:8px; font-size:9px; letter-spacing:1.2px;
-  color:#777264; opacity:.65;
-}
-#classSelect.hs .seed-row input{font-size:10px; padding:3px 6px; max-width:150px}
-@media (max-width:1100px),(max-height:760px){
-  #classSelect.hs .hs-card{width:252px;height:404px;padding:20px 16px 46px}
-  #classSelect.hs .hs-medal{width:106px;height:106px}
-  #classSelect.hs .hs-medal span{font-size:44px}
-  #classSelect.hs .hs-name{font-size:18px;letter-spacing:2px}
-  #classSelect.hs .hs-desc{font-size:10.5px;max-height:54px;max-width:196px}
-  #classSelect.hs .hs-tags{width:154px;padding-bottom:18px}
-  #classSelect.hs .hs-tag{font-size:9px;padding:4px 6px}
-  #classSelect.hs .hs-claim{min-width:250px;font-size:16px;padding:11px 20px}
-  #classSelect.hs .hs-arrow{font-size:30px;padding:4px 10px}
-  #classSelect.hs .hs-stage{height:clamp(310px, 52vh, 430px)}
-}
-`;
 
-const style = document.createElement('style');
-style.id = 'hero-select-style';
-style.textContent = CSS;
-document.head.appendChild(style);
 
-const { UI } = await import('./ui.js');
+const styleEl = document.createElement('style');
+styleEl.id = 'hero-select-style';
+styleEl.textContent = CSS;
+document.head.appendChild(styleEl);
+
+// ============================ helpers ======================================
+const STAT_META = [
+  { key: 'hp', label: 'HP', color: '#E74747', icon: '<path d="M8 13S2 9.6 2 5.9A3.2 3.2 0 0 1 8 4a3.2 3.2 0 0 1 6 1.9C14 9.6 8 13 8 13z"/>' },
+  { key: 'atk', label: 'Attack', color: '#E8934A', icon: '<path d="M12.5 2.5 6 9l1 1 6.5-6.5zM5 10l-3 3 1 1 3-3zM11 5l2 2"/>' },
+  { key: 'def', label: 'Defense', color: '#4287FF', icon: '<path d="M8 1.5 3 3.5v4.8c0 3 2.2 5.4 5 6.2 2.8-.8 5-3.2 5-6.2V3.5z"/>' },
+  { key: 'mana', label: 'Mana', color: '#A855F7', icon: '<path d="M8 1.6C6 4.5 4 6.6 4 9.2A4 4 0 0 0 12 9.2C12 6.6 10 4.5 8 1.6z"/>' },
+  { key: 'luck', label: 'Luck', color: '#45B879', icon: '<path d="M8 2.4 9.6 6l3.8.3-2.9 2.4.9 3.6L8 10.4 4.6 12.3.9 8.7 2.6 6.3 6.4 6z"/>' },
+  { key: 'speed', label: 'Speed', color: '#5ED3D3', icon: '<path d="M2 9h8l-2.5 2.5M2 5h11"/>' },
+];
+
+function iconSVG(meta, size = 13) {
+  return `<svg viewBox="0 0 16 16" width="${size}" height="${size}" fill="none" stroke="${meta.color}"
+    stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" opacity=".95">${meta.icon}</svg>`;
+}
 
 function tagsFor(c) {
-  const tags = TAGS[c.id];
-  if (tags) return tags;
-  return [c.role, 'Simple', 'Melee'];
+  return TAGS[c.id] || [c.role, 'Balanced', 'Adaptive'];
 }
 
-function context() {
+function maxStats() {
+  const out = {};
+  const roster = CLASSES.filter((c) => !c.secret);
+  for (const c of roster) {
+    for (const k of ['hp', 'atk', 'def', 'mana', 'luck', 'speed']) {
+      out[k] = Math.max(out[k] || 0, c.stats[k] || 0);
+    }
+  }
+  return out;
+}
+const STAT_MAX = maxStats();
+
+function barPct(key, value) {
+  const max = STAT_MAX[key] || 1;
+  return Math.max(7, Math.min(100, Math.round(Math.pow(value / max, 0.58) * 100)));
+}
+
+function sfx(ui, name) {
+  if (!soundOn()) return;
+  try { ui.game.audio.sfx(name); } catch (e) { /* audio not started yet */ }
+}
+
+function abilityTile(ability) {
+  if (!ability) return '';
+  return `<div class="hs-ab${ability.ult ? ' ult' : ''}" tabindex="0">
+    <span class="g">${ability.glyph || '✦'}</span>
+    <span class="nm">${ability.name}</span>
+    <span class="k">${ability.key || ''}</span>
+    <span class="hs-tip">
+      <span class="t">${ability.name}${ability.ult ? ' · Ultimate' : ''}</span>
+      <span class="d">${(ability.desc || '').replace('ULTIMATE — ', '')}</span>
+      <span class="m"><span>Mana <b>${ability.cost ?? '—'}</b></span><span>Cooldown <b>${ability.cd ? ability.cd + 's' : '—'}</b></span></span>
+    </span>
+  </div>`;
+}
+
+function infoMarkup(c, locked) {
+  const tags = tagsFor(c);
+  if (locked) {
+    return `
+      <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
+      <div class="hs-ihead">
+        <div class="hs-role">Hidden Class</div>
+        <h2 style="color:#c9a96a">The Immortal</h2>
+        <div class="hs-subline">God of Eternity</div>
+      </div>
+      <div class="hs-idivider"></div>
+      <p class="hs-idesc">The last secret of the Eclipse. Its page in the codex is burned black — only the shape of a crown remains.</p>
+      <div class="hs-sealed">
+        <div class="lk">🔒</div>
+        <b>Sealed</b>
+        <p>Defeat the <b style="color:#d9b66f">Eternal Guardian</b> in the deep ruins, or enter the Architect's code at the admin altar (<b style="color:#d9b66f">~</b>).</p>
+      </div>
+      <div class="hs-sh">Traits</div>
+      <div class="hs-chips">${tags.map((t) => `<span class="hs-chip">${t}</span>`).join('')}</div>
+      <div class="hs-note">Cannot be claimed until unsealed</div>`;
+  }
+  const stats = STAT_META.map((meta) => {
+    const value = c.stats[meta.key] || 0;
+    return `<div class="hs-row">
+      <span class="ic">${iconSVG(meta)}</span>
+      <span class="lbl">${meta.label}</span>
+      <span class="track"><span class="fill" style="background:linear-gradient(90deg,${meta.color}55,${meta.color}); color:${meta.color}" data-pct="${barPct(meta.key, value)}"></span></span>
+      <span class="val">${value.toLocaleString()}</span>
+    </div>`;
+  }).join('');
+
+  const abilities = (c.abilities || []).map((id) => ABILITIES[id]).filter(Boolean);
+  return `
+    <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
+    <div class="hs-ihead">
+      <div class="hs-role">Combat Role</div>
+      <h2 style="color:${c.color || '#f2e7c9'}">${c.name}</h2>
+      <div class="hs-subline">${c.role}</div>
+    </div>
+    <div class="hs-idivider"></div>
+    <p class="hs-idesc">${c.desc}</p>
+    <div class="hs-chips">${tags.map((t) => `<span class="hs-chip">${t}</span>`).join('')}</div>
+
+    <div class="hs-sh">Attributes</div>
+    <div class="hs-rows">${stats}</div>
+
+    <div class="hs-sh">Passive</div>
+    <div class="hs-passive">
+      <span class="pi">✦</span>
+      <span><b>${c.passive ? c.passive.name : '—'}</b><span>${c.passive ? c.passive.desc : ''}</span>
+      ${c.passive2 ? `<span style="color:#c3ab7c;margin-top:3px;display:block">${c.passive2.name} — ${c.passive2.desc}</span>` : ''}</span>
+    </div>
+
+    <div class="hs-sh">Abilities</div>
+    <div class="hs-abs">${abilities.map(abilityTile).join('')}</div>`;
+}
+
+// ============================ build =======================================
+function shell(ui) {
   const root = document.getElementById('classSelect');
-  const grid = root && root.querySelector('.class-grid');
-  return root && grid ? { root, grid, cards: [...grid.children] } : null;
+  if (!root || root.querySelector('.hs-shell')) return root;
+  const grid = document.getElementById('classGrid');
+  const start = document.getElementById('btnStart');
+  const back = document.getElementById('btnBackMenu');
+  const seedRow = root.querySelector('.seed-row');
+  const detail = document.getElementById('classDetail');
+  const head = root.querySelector('.cs-head');
+  if (!grid || !start || !back) return root;
+  root.classList.add('hs');
+
+  const title = head && head.querySelector('h1');
+  if (title) title.textContent = 'Claim Your Hero';
+
+  const bg = document.createElement('div');
+  bg.className = 'hs-bg';
+  bg.innerHTML = `${BG_SVG}
+    <div class="hs-clouds"><div class="hs-cloud"></div><div class="hs-cloud c2"></div><div class="hs-cloud c3"></div></div>
+    <div class="hs-motes">${Array.from({ length: 18 }, (_, i) => {
+      const left = (i * 97) % 100;
+      const delay = (i * 1.7) % 14;
+      const dur = 15 + (i % 7) * 3;
+      const size = 2 + (i % 3);
+      return `<span class="hs-mote" style="left:${left}%; bottom:-6vh; width:${size}px; height:${size}px; animation-delay:-${delay}s; animation-duration:${dur}s"></span>`;
+    }).join('')}</div>
+    <div class="hs-vignette"></div>`;
+
+  const shellEl = document.createElement('div');
+  shellEl.className = 'hs-shell';
+  const top = document.createElement('div');
+  top.className = 'hs-top';
+  top.innerHTML = `
+    <div class="hs-side">
+      <button class="hs-iconbtn" id="hsSound" title="Toggle sound"></button>
+      <button class="hs-iconbtn" id="hsFx" title="Toggle visual effects"></button>
+    </div>
+    <div class="hs-titlewrap"><div class="cs-head"><h1>Claim Your Hero</h1></div>
+      <div class="hs-sub">Choose your path · <b>${CLASSES.length}</b> classes · one eclipse</div>
+    </div>
+    <div class="hs-side right">
+      <button class="hs-iconbtn" id="hsInfo" title="Class stats explained">ⓘ</button>
+    </div>`;
+
+  const body = document.createElement('div');
+  body.className = 'hs-body';
+  const showcase = document.createElement('div');
+  showcase.className = 'hs-showcase';
+  const stage = grid;
+  stage.className = 'hs-stage';
+
+  const controls = document.createElement('div');
+  controls.className = 'hs-controls';
+  controls.innerHTML = `<button class="hs-arrow" id="hsPrev" aria-label="Previous hero">❮</button>`;
+  start.className = 'hs-claim';
+  start.innerHTML = `Claim<span class="hs-claim-sub">Begin the Eclipse</span>`;
+  start.setAttribute('aria-label', 'Claim selected hero');
+  controls.appendChild(start);
+  const nextBtn = document.createElement('button');
+  nextBtn.className = 'hs-arrow';
+  nextBtn.id = 'hsNext';
+  nextBtn.setAttribute('aria-label', 'Next hero');
+  nextBtn.textContent = '❯';
+  controls.appendChild(nextBtn);
+
+  const subrow = document.createElement('div');
+  subrow.className = 'hs-subrow';
+  const backWrap = document.createElement('div');
+  backWrap.appendChild(back);
+  const seedWrap = document.createElement('div');
+  if (seedRow) seedWrap.appendChild(seedRow);
+  subrow.append(backWrap, seedWrap);
+
+  if (detail) {
+    detail.className = 'hs-hidden';
+    subrow.appendChild(detail);
+  }
+
+  showcase.append(stage, controls, subrow);
+
+  const info = document.createElement('aside');
+  info.className = 'hs-info';
+  info.id = 'hsInfoPanel';
+
+  body.append(showcase, info);
+  shellEl.append(top, body);
+
+  const oldTitle = head;
+  root.replaceChildren(bg, shellEl);
+  if (oldTitle) oldTitle.remove();
+
+  ui._hsIdx = undefined;
+  bindShell(ui, root);
+  return root;
 }
 
-function layout() {
-  const ctx = context();
-  if (!ctx) return;
-  const ui = ctx.root.__hsUi;
-  const { cards } = ctx;
-  const active = Math.max(0, Math.min(cards.length - 1, ui._hsIdx || 0));
-  const spread = window.innerWidth < 560 ? window.innerWidth * 0.55 : Math.max(200, Math.min(330, window.innerWidth * 0.215));
+function bindShell(ui, root) {
+  const prev = root.querySelector('#hsPrev');
+  const next = root.querySelector('#hsNext');
+  if (prev) prev.addEventListener('click', () => step(ui, -1));
+  if (next) next.addEventListener('click', () => step(ui, 1));
+
+  const soundBtn = root.querySelector('#hsSound');
+  const fxBtn = root.querySelector('#hsFx');
+  const paintToggles = () => {
+    if (soundBtn) {
+      soundBtn.textContent = soundOn() ? '♪ SND' : '✕ SND';
+      soundBtn.classList.toggle('off', !soundOn());
+      soundBtn.title = soundOn() ? 'Sound on' : 'Sound off';
+    }
+    if (fxBtn) {
+      fxBtn.textContent = fxOn() ? '✧ FX' : '· FX';
+      fxBtn.classList.toggle('off', !fxOn());
+      fxBtn.title = fxOn() ? 'Effects on' : 'Effects off';
+    }
+    root.classList.toggle('calm', !fxOn());
+  };
+  paintToggles();
+  if (soundBtn) soundBtn.addEventListener('click', () => {
+    localStorage.setItem(SOUND_KEY, soundOn() ? '0' : '1');
+    paintToggles();
+    if (soundOn()) sfx(ui, 'toggle');
+  });
+  if (fxBtn) fxBtn.addEventListener('click', () => {
+    localStorage.setItem(FX_KEY, fxOn() ? '0' : '1');
+    paintToggles();
+    sfx(ui, 'toggle');
+  });
+  const infoBtn = root.querySelector('#hsInfo');
+  if (infoBtn) infoBtn.addEventListener('click', () => openInfoModal(ui));
+
+  root.addEventListener('mousemove', (e) => {
+    if (!fxOn()) return;
+    const r = root.getBoundingClientRect();
+    root.style.setProperty('--px', String(((e.clientX - r.left) / r.width - 0.5) * 2));
+    root.style.setProperty('--py', String(((e.clientY - r.top) / r.height - 0.5) * 2));
+  });
+}
+
+function openInfoModal(ui) {
+  if (document.getElementById('hsStatsModal')) return;
+  const modal = document.createElement('div');
+  modal.className = 'hs-modal';
+  modal.id = 'hsStatsModal';
+  modal.innerHTML = `<div class="box">
+    <button class="x" id="hsModalClose">✕</button>
+    <h3>Reading the Codex</h3>
+    <p class="lead">Every hero is described by six attributes, a passive gift and three abilities. Statistics come straight from the realm's records.</p>
+    <dl>
+      <dt>HP</dt><dd>How much punishment you survive. Regenerates slowly out of combat.</dd>
+      <dt>Attack</dt><dd>Damage scaling on every weapon hit and most abilities.</dd>
+      <dt>Defense</dt><dd>Flat mitigation against incoming blows. Scales with armor.</dd>
+      <dt>Mana</dt><dd>Pool spent by abilities. Every class regenerates it differently.</dd>
+      <dt>Luck</dt><dd>Critical strikes, rare drops and fortunate outcomes.</dd>
+      <dt>Speed</dt><dd>Movement pace and how quickly you can reposition.</dd>
+      <dt>Combat role</dt><dd>Shield Wall, Arcane Artillery, Shadow Killer and the like describe where a class is strongest, not what it may never do.</dd>
+      <dt>Claim</dt><dd>Confirms the selected class and opens the world. Back returns to the title screen.</dd>
+    </dl>
+    <div class="hs-note" style="margin-top:14px">Press ← → to browse · Enter to claim</div>
+  </div>`;
+  document.body.appendChild(modal);
+  const close = () => modal.remove();
+  modal.querySelector('#hsModalClose').addEventListener('click', close);
+  modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+  sfx(ui, 'toggle');
+}
+
+function layout(ui) {
+  const root = document.getElementById('classSelect');
+  const grid = document.getElementById('classGrid');
+  if (!root || !grid) return;
+  const cards = [...grid.children];
+  if (!cards.length) return;
+  ui._hsIdx = Math.max(0, Math.min(cards.length - 1, ui._hsIdx || 0));
+  const active = ui._hsIdx;
+  const wide = window.innerWidth;
+  const spread = wide < 620 ? wide * 0.46 : Math.max(178, Math.min(258, wide * 0.163));
   cards.forEach((card, i) => {
     const d = Math.max(-3, Math.min(3, i - active));
     const ad = Math.abs(d);
     card.style.zIndex = String(60 - ad);
     if (ad === 0) card.style.transform = 'translate(-50%,-50%) translateX(0) rotate(0deg) scale(1)';
-    else if (ad === 1) card.style.transform = `translate(-50%,-50%) translateX(${d * spread}px) rotate(${d * 8}deg) scale(.82)`;
-    else if (ad === 2) card.style.transform = `translate(-50%,-50%) translateX(${d * spread * 1.82}px) rotate(${d * 12}deg) scale(.7)`;
-    else card.style.transform = `translate(-50%,-50%) translateX(${d * spread * 2.7}px) rotate(${d * 14}deg) scale(.55)`;
-    card.style.opacity = ad === 0 ? '1' : ad === 1 ? '.94' : ad === 2 ? '.86' : '0';
-    card.style.filter = `${card.classList.contains('locked') ? 'grayscale(.65) brightness(.72)' : ad === 0 ? 'brightness(1)' : ad === 1 ? 'brightness(.82)' : 'brightness(.66)'}`;
+    else if (ad === 1) card.style.transform = `translate(-50%,-50%) translateX(${d * spread}px) rotate(${d * 7.5}deg) scale(.8)`;
+    else if (ad === 2) card.style.transform = `translate(-50%,-50%) translateX(${d * spread * 0.92}px) rotate(${d * 11.5}deg) scale(.62)`;
+    else card.style.transform = `translate(-50%,-50%) translateX(${d * spread}px) rotate(${d * 14}deg) scale(.5)`;
+    card.style.opacity = ad === 0 ? '1' : ad === 1 ? '.96' : ad === 2 ? '.62' : '0';
     card.style.pointerEvents = ad <= 2 ? 'auto' : 'none';
     card.style.visibility = ad <= 2 ? 'visible' : 'hidden';
+    card.classList.toggle('sel', i === active);
   });
   const start = document.getElementById('btnStart');
-  const claim = document.querySelector('#classSelect .hs-claim');
-  if (claim && start) claim.disabled = start.disabled;
+  if (start) start.disabled = !ui.classChoice;
 }
 
-function step(dir) {
-  const ctx = context();
-  if (!ctx) return;
-  const ui = ctx.root.__hsUi;
-  const cards = ctx.cards;
+function step(ui, dir) {
+  const grid = document.getElementById('classGrid');
+  if (!grid) return;
+  const cards = [...grid.children];
   if (!cards.length) return;
-  const next = (ui._hsIdx + dir + cards.length) % cards.length;
+  const next = ((ui._hsIdx || 0) + dir + cards.length) % cards.length;
   ui._hsIdx = next;
-  layout();
+  layout(ui);
   const card = cards[next];
-  if (card && !card.classList.contains('locked')) card.click();
+  const locked = card.classList.contains('locked');
+  if (!locked) card.click();
   else {
+    ui._selected = null;
     const start = document.getElementById('btnStart');
     if (start) start.disabled = true;
-    layout();
+    renderInfo(ui, next, true);
   }
+  sfx(ui, locked ? 'nomana' : 'toggle');
+}
+
+function renderInfo(ui, index, locked) {
+  const panel = document.getElementById('hsInfoPanel');
+  if (!panel) return;
+  const c = CLASSES[index];
+  if (!c) return;
+  panel.innerHTML = infoMarkup(c, locked);
+  requestAnimationFrame(() => {
+    panel.querySelectorAll('.hs-row .fill').forEach((fill) => {
+      fill.style.width = `${fill.dataset.pct}%`;
+    });
+  });
 }
 
 function decorate(ui) {
-  const ctx = context();
-  if (!ctx) return;
-  const { root, grid, cards } = ctx;
-  root.__hsUi = ui;
-  root.classList.add('hs');
-  grid.classList.add('hs-stage');
-  const heading = root.querySelector('.cs-head h1');
-  if (heading) heading.textContent = 'Claim Your Hero';
-  const seedRow = root.querySelector('.cs-head .seed-row');
-  const foot = root.querySelector('.cs-foot');
-  if (seedRow && foot) foot.appendChild(seedRow);
+  const root = shell(ui);
+  const grid = document.getElementById('classGrid');
+  if (!root || !grid) return;
+  root.classList.toggle('calm', !fxOn());
+  const cards = [...grid.children];
+  const wasLocked = ui._hsLockedBefore;
+  const immortal = CLASSES.find((c) => c.id === 'immortal');
+  const immortalIndex = CLASSES.findIndex((c) => c.id === 'immortal');
+
   if (ui._hsIdx === undefined) {
     ui._hsIdx = ui.classChoice
       ? Math.max(0, CLASSES.findIndex((c) => c.id === ui.classChoice))
       : Math.floor(cards.length / 2);
   }
+
   cards.forEach((card, i) => {
     const c = CLASSES[i];
     if (!c) return;
     const locked = card.classList.contains('locked');
     card.classList.add('hs-card');
+    card.style.setProperty('--acc', c.color || '#d9b66f');
+    card.classList.toggle('divine', !!c.secret && !locked);
     card.innerHTML = `
-      <div class="hs-crown"></div>
-      <div class="hs-medal"><span>${c.emoji}</span></div>
-      <div class="hs-name" style="color:${c.color || '#ece4cd'}">${c.name}</div>
-      <div class="hs-desc">${c.desc}</div>
-      <div class="hs-tags">${tagsFor(c).map((t) => `<div class="hs-tag">${t}</div>`).join('')}</div>
-      ${locked ? '<div class="hs-seal">SEALED</div>' : ''}
-      <div class="hs-corner tl"></div><div class="hs-corner tr"></div>
-      <div class="hs-corner bl"></div><div class="hs-corner br"></div>`;
+      ${c.secret && !locked ? '<span class="hs-crownmark">♛ ♛ ♛</span>' : ''}
+      <div class="hs-art">${characterSVG(c)}</div>
+      <div class="hs-plate">
+        <div class="hs-cname" style="color:${locked ? '#8d7b58' : c.color || '#f2e7c9'}">${locked ? '???' : c.name}</div>
+        <div class="hs-crole">${locked ? 'Sealed class' : c.role}</div>
+        <div class="hs-ctags">${tagsFor(c).slice(0, 3).map((t) => `<span class="hs-ctag">${t}</span>`).join('')}</div>
+      </div>
+      ${locked ? '<div class="hs-lock"><span class="lk">🔒</span><span class="txt">SEALED</span></div>' : ''}`;
+
+    const img = new Image();
+    img.alt = '';
+    img.decoding = 'async';
+    img.onload = () => {
+      const art = card.querySelector('.hs-art');
+      if (art) { img.className = 'hs-painted'; art.appendChild(img); }
+    };
+    img.src = `assets/characters/${c.id}/portrait.png`;
+
+    card.onmouseenter = () => {
+      card.classList.add('hovered');
+      sfx(ui, 'swing');
+    };
+    card.onmouseleave = () => card.classList.remove('hovered');
     card.addEventListener('click', () => {
       ui._hsIdx = i;
-      requestAnimationFrame(() => layout());
+      renderInfo(ui, i, locked);
+      sfx(ui, locked ? 'nomana' : 'toggle');
+      requestAnimationFrame(() => layout(ui));
     }, true);
-    if (i === ui._hsIdx) card.style.visibility = 'visible';
   });
 
-  let controls = root.querySelector('.hs-controls');
-  if (!controls) {
-    controls = document.createElement('div');
-    controls.className = 'hs-controls';
-    controls.innerHTML = `
-      <button class="hs-arrow" data-dir="-1" aria-label="Previous hero">❮</button>
-      <button class="hs-claim">Claim</button>
-      <button class="hs-arrow" data-dir="1" aria-label="Next hero">❯</button>`;
-    grid.insertAdjacentElement('afterend', controls);
-    controls.querySelectorAll('.hs-arrow').forEach((btn) => {
-      btn.addEventListener('click', () => step(Number(btn.dataset.dir)));
-    });
-    controls.querySelector('.hs-claim').addEventListener('click', () => {
-      const start = document.getElementById('btnStart');
-      if (start && !start.disabled) start.click();
-    });
+  layout(ui);
+  const activeIndex = ui._hsIdx;
+  renderInfo(ui, activeIndex, cards[activeIndex] && cards[activeIndex].classList.contains('locked'));
+
+  ui._hsLockedBefore = cards.some((card) => card.classList.contains('locked') && CLASSES[Number(card.dataset.idx)] && CLASSES[Number(card.dataset.idx)].secret);
+
+  if (wasLocked && immortal && ui.game.meta.unlockedImmortal) {
+    const flash = document.createElement('div');
+    flash.className = 'hs-unlock-flash';
+    document.body.appendChild(flash);
+    setTimeout(() => flash.remove(), 2700);
+    sfx(ui, 'levelup');
+    setTimeout(() => { ui._hsIdx = immortalIndex; layout(ui); renderInfo(ui, immortalIndex, false); }, 900);
   }
-  layout();
 }
 
-const build = UI.prototype.buildClassGrid;
+const { UI } = await import('./ui.js');
+
+const buildGrid = UI.prototype.buildClassGrid;
 UI.prototype.buildClassGrid = function () {
-  build.call(this);
+  buildGrid.call(this);
   decorate(this);
 };
 
-window.addEventListener('resize', layout);
+// claim confirmation flourish (existing listener still starts the game)
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest && e.target.closest('#btnStart');
+  if (!btn || btn.disabled) return;
+  const game = window.ECLIPSE && window.ECLIPSE.game;
+  if (!game) return;
+  try { game.audio.sfx('levelup'); } catch (err) { /* no audio yet */ }
+}, true);
+
+window.addEventListener('resize', () => {
+  const root = document.getElementById('classSelect');
+  if (root && root.classList.contains('hs') && !root.classList.contains('hidden')) layout(window.ECLIPSE.ui);
+});
+
 window.addEventListener('keydown', (e) => {
   const root = document.getElementById('classSelect');
-  if (!root || root.classList.contains('hidden')) return;
+  if (!root || !root.classList.contains('hs') || root.classList.contains('hidden')) return;
   if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-  if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
-  else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+  const ui = window.ECLIPSE && window.ECLIPSE.ui;
+  if (!ui) return;
+  if (e.key === 'ArrowLeft') { e.preventDefault(); step(ui, -1); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); step(ui, 1); }
   else if (e.key === 'Enter') {
     const start = document.getElementById('btnStart');
     if (start && !start.disabled) start.click();
