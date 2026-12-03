@@ -1,0 +1,38 @@
+name: slice-sprites
+
+on:
+  push:
+    paths:
+      - 'assets/sprites/source.png'
+      - 'tools/slice_sprites.py'
+      - '.github/workflows/sprites.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  slice:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install imaging deps
+        run: python -m pip install --quiet pillow numpy
+      - name: Slice the character sheet
+        run: |
+          mkdir -p artifacts
+          python tools/slice_sprites.py
+      - name: Commit sprites
+        run: |
+          git config user.name "eclipse-sprites"
+          git config user.email "actions@users.noreply.github.com"
+          git add assets/sprites
+          if git diff --cached --quiet; then
+            echo "sprites already up to date"
+          else
+            git commit -m "Slice character sprites from assets/sprites/source.png"
+            git push
+          fi
