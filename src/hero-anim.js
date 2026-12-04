@@ -1,3 +1,39 @@
+// Enemies, bosses and NPCs have one image each, so the name alone is enough.
+// The folders are tried in order and the first hit wins; a miss falls through
+// to the original assets/sprites/<name>.png loaded by the renderer.
+const UNIT_DIRS = ['enemies', 'bosses', 'npcs'];
+const units = new Map(); // name -> { img, state, index }
+
+function entryUnit(name) {
+  let slot = units.get(name);
+  if (slot) return slot;
+  slot = { img: new Image(), state: 'loading', index: 0 };
+  slot.img.decoding = 'async';
+  const step = () => {
+    if (slot.index >= UNIT_DIRS.length) {
+      slot.state = 'missing';
+      return;
+    }
+    const dir = UNIT_DIRS[slot.index++];
+    slot.img.onerror = step;
+    slot.img.onload = () => {
+      slot.state = slot.img.naturalWidth ? 'ready' : 'missing';
+    };
+    slot.img.src = `assets/characters/${dir}/${name}.png`;
+  };
+  step();
+  units.set(name, slot);
+  return slot;
+}
+
+// Concept art for an enemy, boss or NPC name, or null while it loads / when the
+// name has no art in those folders.
+export function unitFrame(name) {
+  if (!name || typeof name !== 'string') return null;
+  const slot = entryUnit(name);
+  return slot.state === 'ready' ? slot.img : null;
+}
+
 // Hero animation frames.
 //
 // Drop state art at assets/characters/heroes/<heroId>/<state>.png and the
@@ -7,9 +43,7 @@
 // until a state is first drawn, and a miss is remembered so each missing file
 // is only fetched once.
 //
-// heroId is the class id used everywhere else in the game (mage, druid,
-// soldier, skeleton, necromancer, demon, spearman, archer, healer, assassin,
-// immortal, ...).
+// heroId is the class id used everywhere else in the game.
 
 export const HERO_STATES = [
   'idle', 'walk', 'run', 'jump', 'attack', 'special', 'ultimate', 'hurt', 'death',
