@@ -137,14 +137,16 @@ button{font-family:var(--serif);cursor:pointer}
   background:
     radial-gradient(900px 500px at 22% 18%,rgba(80,60,20,.22),transparent 70%),
     radial-gradient(800px 600px at 80% 85%,rgba(40,20,60,.28),transparent 70%),
-    linear-gradient(160deg,#0a0b12,#05060a 55%,#0c0a12);}
+    linear-gradient(160deg,#0a0b12,#05060a 55%,#0c0a12);
+}
 .menu-bg::after{content:"";position:absolute;inset:0;
   background-image:radial-gradient(1px 1px at 10% 20%,rgba(255,240,200,.5),transparent),
   radial-gradient(1px 1px at 70% 40%,rgba(255,240,200,.4),transparent),
   radial-gradient(1px 1px at 40% 80%,rgba(255,240,200,.3),transparent),
   radial-gradient(1px 1px at 88% 12%,rgba(255,240,200,.45),transparent),
   radial-gradient(1px 1px at 25% 60%,rgba(255,240,200,.25),transparent),
-  radial-gradient(2px 2px at 60% 72%,rgba(255,230,180,.25),transparent);}
+  radial-gradient(2px 2px at 60% 72%,rgba(255,230,180,.25),transparent);
+}
 .menu-inner{position:relative;text-align:center;max-width:640px;padding:24px}
 .logo-main{font-size:76px;letter-spacing:22px;font-weight:400;color:#f0e4c4;
   text-shadow:0 0 60px rgba(216,180,90,.35),0 6px 14px #000;line-height:1}
