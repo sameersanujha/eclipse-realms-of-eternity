@@ -1,4 +1,4 @@
-const CACHE = 'eclipse-v13';
+const CACHE = 'eclipse-v14';
 const ASSETS = [
   './', './index.html', './manifest.json',
   './css/style.css',

@@ -2,7 +2,7 @@ import { Game } from './game.js';
 import { UI } from './ui.js';
 import { Audio } from './audio.js';
 import { Renderer } from './render.js';
-import { heroFrame, heroAnimState } from './hero-anim.js';
+import { heroFrame, heroAnimState, unitFrame } from './hero-anim.js';
 
 const canvas = document.getElementById('game');
 const audio = new Audio();
@@ -12,12 +12,14 @@ ui.setGame(game);
 const renderer = new Renderer(canvas, game);
 
 // Per-state hero art: assets/characters/heroes/<hero>/<state>.png when it exists,
-// otherwise the original single sprite. Rendering itself is unchanged.
+// otherwise the original single sprite. Enemies, bosses and NPCs get one image
+// each from assets/characters/{enemies,bosses,npcs}/<name>.png. Rendering itself
+// is unchanged: anything missing falls back to the old sprite.
 const baseSprite = renderer.sprite.bind(renderer);
 renderer.playerSprite = (p) => heroFrame(p.classId, heroAnimState(p)) || p.classId;
 renderer.sprite = (key) => (key instanceof HTMLImageElement
   ? (key.complete && key.naturalWidth ? key : null)
-  : baseSprite(key));
+  : (unitFrame(key) || baseSprite(key)));
 
 const input = {
   keys: new Set(),

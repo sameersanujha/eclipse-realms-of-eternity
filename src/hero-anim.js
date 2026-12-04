@@ -1,39 +1,3 @@
-// Enemies, bosses and NPCs have one image each, so the name alone is enough.
-// The folders are tried in order and the first hit wins; a miss falls through
-// to the original assets/sprites/<name>.png loaded by the renderer.
-const UNIT_DIRS = ['enemies', 'bosses', 'npcs'];
-const units = new Map(); // name -> { img, state, index }
-
-function entryUnit(name) {
-  let slot = units.get(name);
-  if (slot) return slot;
-  slot = { img: new Image(), state: 'loading', index: 0 };
-  slot.img.decoding = 'async';
-  const step = () => {
-    if (slot.index >= UNIT_DIRS.length) {
-      slot.state = 'missing';
-      return;
-    }
-    const dir = UNIT_DIRS[slot.index++];
-    slot.img.onerror = step;
-    slot.img.onload = () => {
-      slot.state = slot.img.naturalWidth ? 'ready' : 'missing';
-    };
-    slot.img.src = `assets/characters/${dir}/${name}.png`;
-  };
-  step();
-  units.set(name, slot);
-  return slot;
-}
-
-// Concept art for an enemy, boss or NPC name, or null while it loads / when the
-// name has no art in those folders.
-export function unitFrame(name) {
-  if (!name || typeof name !== 'string') return null;
-  const slot = entryUnit(name);
-  return slot.state === 'ready' ? slot.img : null;
-}
-
 // Hero animation frames.
 //
 // Drop state art at assets/characters/heroes/<heroId>/<state>.png and the
@@ -89,4 +53,40 @@ export function heroAnimState(p) {
   if (p.dashTime > 0) return 'run';
   if (Math.abs(p.vx || 0) + Math.abs(p.vy || 0) > 1) return 'walk';
   return 'idle';
+}
+
+// Enemies, bosses and NPCs have one image each, so the name alone is enough.
+// The folders are tried in order and the first hit wins; a miss falls through
+// to the original assets/sprites/<name>.png loaded by the renderer.
+const UNIT_DIRS = ['enemies', 'bosses', 'npcs'];
+const units = new Map(); // name -> { img, state, index }
+
+function entryUnit(name) {
+  let slot = units.get(name);
+  if (slot) return slot;
+  slot = { img: new Image(), state: 'loading', index: 0 };
+  slot.img.decoding = 'async';
+  const step = () => {
+    if (slot.index >= UNIT_DIRS.length) {
+      slot.state = 'missing';
+      return;
+    }
+    const dir = UNIT_DIRS[slot.index++];
+    slot.img.onerror = step;
+    slot.img.onload = () => {
+      slot.state = slot.img.naturalWidth ? 'ready' : 'missing';
+    };
+    slot.img.src = `assets/characters/${dir}/${name}.png`;
+  };
+  step();
+  units.set(name, slot);
+  return slot;
+}
+
+// Concept art for an enemy, boss or NPC name, or null while it loads / when the
+// name has no art in those folders.
+export function unitFrame(name) {
+  if (!name || typeof name !== 'string') return null;
+  const slot = entryUnit(name);
+  return slot.state === 'ready' ? slot.img : null;
 }
