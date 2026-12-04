@@ -339,6 +339,7 @@ def brickfloor(seed):
             off = 0 if row % 2 == 0 else 8
             for bx in range(off, TS + 8, 16):
                 c.rect(bx, y, 1, 8, dark)
+            for bx in range(off, TS + 8, 16):
                 c.rect(bx + 1, y + 1, 14, 1, light)
         for i in range(12):
             c.px(int(h(s, i, 321) * TS), int(h(s, i, 322) * TS), shade(light, 0.86))
@@ -789,7 +790,7 @@ def lantern(seed):
     c.rect(12, 15, 8, 8, (250, 220, 140))
     c.disc(16, 19, 6, (255, 226, 150, 90))
     c.rect(9, 25, 14, 3, (86, 82, 90))
-    c.rect(9, 31, 14, 1, (0, 0, 0, 60))
+    c.rect(9, 31, 14, 1, (0, 0, 0, 70))
     return img
 
 
