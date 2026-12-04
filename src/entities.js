@@ -944,7 +944,7 @@ export class Ally {
     }
     if (this.hp <= 0) {
       this.dead = true;
-      this.game.addParticleExplosion(this.x, this.y, this.color, 14);
+      this.game.addParticleExplosion(this.x, this.y, this.color, 16);
       if (this.kind === 'guard') this.game.ui.toast(`${this.name} has fallen defending the village.`, 'bad');
     }
   }
