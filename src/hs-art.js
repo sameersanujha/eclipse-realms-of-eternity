@@ -378,3 +378,4 @@ export const BG_SVG = `<svg class="hs-scene" viewBox="0 0 1600 900" preserveAspe
     </g>
   </g>
 </svg>`;
+
