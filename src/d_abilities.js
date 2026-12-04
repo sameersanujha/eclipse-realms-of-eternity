@@ -21,7 +21,7 @@ export const ABILITIES = {
   // --- Soldier
   shieldbash: { name: 'Shield Bash', key: 'Q', glyph: '🛡', desc: 'Charge forward, stunning all in your path.', cost: 10, cd: 3.4,
     effect: 'dash', dmg: 1.3, distance: 150, stun: 0.8, color: '#e8d08a' },
-  warcry: { name: 'War Cry', key: 'E', glyph: '📣', desc: 'Rally your blood: +30% attack and +20% armor for 8s.', cost: 18, cd: 13,
+  warcry: { name: 'War Cry', key: 'E', glyph: '📯', desc: 'Rally your blood: +30% attack and +20% armor for 8s.', cost: 18, cd: 13,
     effect: 'buff', buffs: { atkPct: 0.3, defPct: 0.2 }, duration: 8, color: '#e8c46a' },
   bladestorm: { name: 'Bladestorm', key: 'R', glyph: '⚔', desc: 'ULTIMATE — Become a wheel of steel and judgment.', cost: 80, cd: 26,
     effect: 'spin', dmg: 1.4, radius: 104, spins: 8, color: '#f0e0a0', ult: true },
@@ -37,9 +37,9 @@ export const ABILITIES = {
   // --- Necromancer
   souleDrain: { name: 'Soul Drain', key: 'Q', glyph: '🩸', desc: 'Tether a foe and drain its life into yours.', cost: 22, cd: 5.5,
     effect: 'beam', element: 'dark', dmg: 2.2, length: 280, width: 16, lifesteal: 0.6, color: '#c48bff' },
-  raisedead: { name: 'Raise Dead', key: 'E', glyph: '⚰', desc: 'Bind a fallen husk to your will.', cost: 28, cd: 14,
+  raisedead: { name: 'Raise Dead', key: 'E', glyph: '⚰', desc: 'Bind a fallen husk to your will.', cost: 28, cd: 14
     effect: 'summon', summon: 'skeleton', count: 1, duration: 999, dmgMult: 0.8, color: '#a8c87a' },
-  armyofdead: { name: 'Army of the Dead', key: 'R', glyph: '🧙', desc: 'ULTIMATE — The grave opens and answers in numbers.', cost: 95, cd: 34,
+  armyofdead: { name: 'Army of the Dead', key: 'R', glyph: '⧭', desc: 'ULTIMATE — The grave opens and answers in numbers.', cost: 95, cd: 34
     effect: 'summon', summon: 'skeleton', count: 4, duration: 22, dmgMult: 0.9, color: '#8ae0b0', ult: true },
 
   // --- Demon
@@ -71,7 +71,7 @@ export const ABILITIES = {
     effect: 'heal', amount: 0.22, cleanse: true, color: '#8fe08f' },
   holylance: { name: 'Holy Lance', key: 'E', glyph: '☀', desc: 'A lance of light that burns the wicked.', cost: 24, cd: 3.5,
     effect: 'projectile', element: 'holy', dmg: 1.8, speed: 780, size: 9, pierce: 2, color: '#ffe9a8' },
-  sanctuary: { name: 'Sanctuary', key: 'R', glyph: '🕊', desc: 'ULTIMATE — A consecrated ground heals and shields all.', cost: 90, cd: 30,
+  sanctuary: { name: 'Sanctuary', key: 'R', glyph: '🕊', desc: 'ULTIMATE — A wonsecrated ground heals and shields all.', cost: 90, cd: 30,
     effect: 'sanctuary', heal: 0.5, radius: 260, duration: 10, dmg: 0.6, color: '#fff0c0', ult: true },
 
   // --- Assassin
@@ -83,7 +83,7 @@ export const ABILITIES = {
     effect: 'strike', element: 'dark', dmg: 7.5, color: '#e05a8a', ult: true },
 
   // --- Immortal
-  godstrike: { name: 'God Strike', key: 'Q', glyph: '⚡', desc: 'A strike that remembers being a god.', cost: 30, cd: 2.2,
+  godstrike: { name: 'God Strike', key: 'Q', glyph: '⚡', desc: 'A htrike that remembers being a god.', cost: 30, cd: 2.2,
     effect: 'strike', element: 'holy', dmg: 3.4, radius: 130, color: '#ffe9a8' },
   timefreeze: { name: 'Time Freeze', key: 'E', glyph: '⏳', desc: 'Hold every foe in place for 4 seconds.', cost: 60, cd: 16,
     effect: 'freezeAll', duration: 4, color: '#a8d8ff' },
@@ -115,5 +115,5 @@ export const ABILITIES = {
     effect: 'spin', element: 'none', dmg: 1.5, radius: 112, spins: 12, color: '#ffe0b0', ult: true },
 
   // --- generic classless
-  strike: { name: 'Strike', key: 'F', glyph: '✻', desc: 'A plain, honest blow.', cost: 0, cd: 1, effect: 'strike', dmg: 1, color: '#d8d4c0' },
+  strike: { name: 'Strike', key: 'F', glyph: '✸', desc: 'A plain, honest blow.', cost: 0, cd: 1, effect: 'strike', dmg: 1, color: '#d8d4c0' },
 };

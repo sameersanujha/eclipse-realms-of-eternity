@@ -29,7 +29,7 @@ export const QUESTS = [
   },
   {
     id: 'main5', type: 'main', name: "The Fallen's Feather",
-    desc: "Azrael fell a long time ago. His temple has been waiting for someone to finish the argument.",
+    desc: 'Azrael fell a long time ago. His temple has been waiting for someone to finish the argument.',
     objectives: [{ type: 'boss', bossId: 'azrael', count: 1, label: 'Defeat Azrael' }],
     rewards: { xp: 800, gold: 640, items: [itemReward(4, 'legendary')], fragment: 1 }, next: 'main6',
   },
