@@ -47,6 +47,7 @@ export class UI {
 
   setGame(game) { this.game = game; }
 
+  // ---------------- screens ----------------
   showMenu() {
     const has = this.game.hasSave();
     $('btnContinue').disabled = !has;
@@ -628,8 +629,8 @@ export class UI {
     const p = this.game.player;
     switch (name) {
       case 'inventory':
-        return this.panelFrame('Satchel', `${p.inventory.length} / 48 items · ${p.gold} gold`, `
-          <div class="inv-layout">
+        return this.panelFrame('Satchel', `${p.inventory.length} / 48 items · ${p.gold} gold`,
+          `<div class="inv-layout">
             <div>
               <div class="sect-title">Pack</div>
               <div class="inv-grid" id="invGrid"></div>
@@ -646,8 +647,25 @@ export class UI {
       case 'journal':
         return this.panelFrame('Journal', 'Quests · Factions · Deeds', `<div id="journalBody"></div>`, true);
       case 'map':
-        return this.panelFrame('The Realms', 'Eight kingdoms under one eclipse', `
-          <div class="map-big"><canvas id="bigMap" width="900" height="540"></canvas></div>`, true);
+        return this.panelFrame('The Realms', 'Eight kingdoms under one eclipse',
+          `<div class="map-big"><canvas id="bigMap" width="1000" height="600"></canvas>
+           <div class="map-legend">
+             <span><i style="background:#f0d060"></i>Village</span>
+             <span><i style="background:#c05050"></i>Dungeon</span>
+             <span><i style="background:#c48bff"></i>Void Sanctum</span>
+             <span><i style="background:#ffffff"></i>You</span>
+           </div></div>`, true);
+      case 'pause':
+        return this.panelFrame('Paused', 'The realms hold their breath', `
+          <div style="display:flex;flex-direction:column;gap:9px;max-width:320px;margin:0 auto">
+            <button class="btn primary" data-act="resume">Resume</button>
+            <button class="btn" data-act="save">Save Game</button>
+            <button class="btn" data-act="help">Controls &amp; Systems</button>
+            <button class="btn" data-act="sound">Toggle Sound</button>
+            <button class="btn admin-btn" data-act="admin">⚙ Administration</button>
+            <button class="btn ghost" data-act="quit">Abandon to Menu</button>
+          </div>
+          <p class="sys-note" style="text-align:center">Autosaves every 25 seconds. Progress is stored in this browser.</p>`);
       case 'shop':
         return this.panelFrame(this.shopNpc ? this.shopNpc.name : 'Merchant', 'Wares', `
           <div class="shop-list" id="shopList"></div>
@@ -655,18 +673,8 @@ export class UI {
           <p class="sys-note">Right side of your satchel items can be sold from the Satchel (I) while a shop is open.</p>`);
       case 'help':
         return this.panelFrame('Codex', 'Controls & systems', this.helpMarkup(), true);
-      case 'pause':
-        return this.panelFrame('Paused', 'The realms hold their breath', `
-          <div style="display:flex;flex-direction:column;gap:9px;max-width:320px;margin:0 auto">
-            <button class="btn primary" data-act="resume">Resume</button>
-            <button class="btn" data-act="save">Save Game</button>
-            <button class="btn" data-act="sound">Toggle Sound</button>
-            <button class="btn" data-act="help">Controls & Systems</button>
-            <button class="btn admin-btn" data-act="admin">Administration</button>
-            <button class="btn ghost" data-act="quit">Abandon to Menu</button>
-          </div>
-          <p class="sys-note" style="text-align:center">Autosaves every 25 seconds. Progress is stored in this browser.</p>`);
-      case 'admin':
+      case 'admin': {
+        const g = this.game;
         return this.panelFrame('Administration', 'Rights of the Architect', `
           <div class="admin-grid">
             <button class="btn ${g.admin.godMode ? 'primary' : ''}" data-act="god">God Mode <b>${g.admin.godMode ? 'ON' : 'OFF'}</b></button>
@@ -685,6 +693,7 @@ export class UI {
           </div>
           <p class="sys-note">The Immortal is permanently unkillable and one-shots everything, by decree. These toggles extend the same rights to any class. Open this panel any time with <kbd>~</kbd>.</p>
         `, true);
+      }
       default:
         return this.panelFrame('Codex', '', this.helpMarkup(), true);
     }
@@ -1085,6 +1094,7 @@ export class UI {
       default: return `...`;
     }
   }
+
 
   openDialogue(npc) {
     this.closePanels();
