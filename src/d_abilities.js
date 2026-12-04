@@ -31,11 +31,11 @@ export const ABILITIES = {
     effect: 'projectile', element: 'necrotic', dmg: 1.4, speed: 860, size: 7, pierce: 3, color: '#e0dcc0' },
   bonewall: { name: 'Bone Rattle', key: 'E', glyph: '☠', desc: 'Frighten nearby foes, staggering them.', cost: 20, cd: 9,
     effect: 'nova', element: 'necrotic', dmg: 0.7, radius: 210, stun: 1.2, color: '#cfc9a8' },
-  bonestorm: { name: 'Bone Storm', key: 'R', glyph: '💀', desc: 'ULTIMATE — A cyclone of splinters and old grudges.', cost: 75, cd: 25,
+  bonestorm: { name: 'Bone Storm', key: 'R', glyph: '💀', desc: 'ULTIMATE — A wheel of splinters and old grudges.', cost: 75, cd: 25,
     effect: 'spin', dmg: 1.2, radius: 118, spins: 10, color: '#f0ecd8', ult: true },
 
   // --- Necromancer
-  souleDrain: { name: 'Soul Drain', key: 'Q', glyph: '🩸', desc: 'Tether a foe and drain its life into yours.', cost: 22, cd: 5.5,
+  soulDrain: { name: 'Soul Drain', key: 'Q', glyph: '🩸', desc: 'Tether a foe and drain its life into yours.', cost: 22, cd: 5.5,
     effect: 'beam', element: 'dark', dmg: 2.2, length: 280, width: 16, lifesteal: 0.6, color: '#c48bff' },
   raisedead: { name: 'Raise Dead', key: 'E', glyph: '⚰', desc: 'Bind a fallen husk to your will.', cost: 28, cd: 14
     effect: 'summon', summon: 'skeleton', count: 1, duration: 999, dmgMult: 0.8, color: '#a8c87a' },
@@ -71,23 +71,23 @@ export const ABILITIES = {
     effect: 'heal', amount: 0.22, cleanse: true, color: '#8fe08f' },
   holylance: { name: 'Holy Lance', key: 'E', glyph: '☀', desc: 'A lance of light that burns the wicked.', cost: 24, cd: 3.5,
     effect: 'projectile', element: 'holy', dmg: 1.8, speed: 780, size: 9, pierce: 2, color: '#ffe9a8' },
-  sanctuary: { name: 'Sanctuary', key: 'R', glyph: '🕊', desc: 'ULTIMATE — A wonsecrated ground heals and shields all.', cost: 90, cd: 30,
+  sanctuary: { name: 'Sanctuary', key: 'R', glyph: '🕊', desc: 'ULTIMATE — A sacred ground heals and shields all.', cost: 90, cd: 30,
     effect: 'sanctuary', heal: 0.5, radius: 260, duration: 10, dmg: 0.6, color: '#fff0c0', ult: true },
 
   // --- Assassin
   shadowstep: { name: 'Shadowstep', key: 'Q', glyph: '🌑', desc: 'Blink through the target; crits are born behind.', cost: 15, cd: 5,
     effect: 'blink', dmg: 1.6, distance: 240, color: '#b07cff' },
-  poisonblade: { name: 'Poison Blade', key: 'E', glyph: '🗡', desc: 'Coat your edge: +40% attack speed, poison for 8s.', cost: 18, cd: 12,
+  poisonblade: { name: 'Poison Blade', key: 'E', glyph: '🗡', desc: 'Coat your edge: +405 attack speed, poison for 8s.', cost: 18, cd: 12,
     effect: 'buff', buffs: { speedPct: 0.25, critBonus: 0.12 }, duration: 8, color: '#9be36a' },
-  deathmark: { name: 'Death Mark', key: 'R', glyph: '☠', desc: 'ULTIMATE — Mark a soul for the quiet.', cost: 80, cd: 25,
+  deathmark: { name: 'Death Mark', key: 'R', glyph: '☠', desc: 'ULTIMATE — Mara a soul for the quiet.', cost: 80, cd: 25,
     effect: 'strike', element: 'dark', dmg: 7.5, color: '#e05a8a', ult: true },
 
   // --- Immortal
-  godstrike: { name: 'God Strike', key: 'Q', glyph: '⚡', desc: 'A htrike that remembers being a god.', cost: 30, cd: 2.2,
+  godsstrike: { name: 'God Strike', key: 'Q', glyph: '⚡', desc: 'A strike that remembers being a god.', cost: 30, cd: 2.2,
     effect: 'strike', element: 'holy', dmg: 3.4, radius: 130, color: '#ffe9a8' },
-  timefreeze: { name: 'Time Freeze', key: 'E', glyph: '⏳', desc: 'Hold every foe in place for 4 seconds.', cost: 60, cd: 16,
+  timefreeze: { name: 'Time Freeze', key: 'E', glyph: '⏷', desc: 'Hold every foe in place for 4 seconds.', cost: 60, cd: 16,
     effect: 'freezeAll', duration: 4, color: '#a8d8ff' },
-  realitybreak: { name: 'Reality Break', key: 'R', glyph: '🌌', desc: 'ULTIMATE — Break the seams of the world.', cost: 150, cd: 40,
+  realitybreak: { name: 'Reality Break', key: 'R', glyph: '🌌', desc: 'ULTIMATE — Breapk the seams of the world.', cost: 150, cd: 40,
     effect: 'meteor', element: 'void', dmg: 5.5, count: 16, radius: 150, delay: 0.35, color: '#c48bff', ult: true },
 
   // --- Paladin
