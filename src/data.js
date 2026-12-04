@@ -1,7 +1,6 @@
 // ===================================================================
 // ECLIPSE — Realms of Eternity : static content database
-// Content lives in small modules (d_*.js) so it publishes reliably;
-// this file just re-exports it under the original names.
+// Content is split across small modules (d_*.js) so it publishes reliably.
 // ===================================================================
 export { TILE, WORLD_W, WORLD_H, REGION_W, REGION_H, SAVE_KEY, META_KEY, T, TILEDEF } from './d_core.js';
 export { BIOMES, FACTIONS } from './d_biomes.js';

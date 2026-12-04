@@ -1,4 +1,4 @@
-// ECLIPSE — Realms of Eternity: content module
+// ECLIPSE — Realms of Eternity: content module (split for reliable publishing)
 import { CLASSES } from './d_classes.js';
 
 // ---------------- SKILL TREES (4 nodes per class) ----------------

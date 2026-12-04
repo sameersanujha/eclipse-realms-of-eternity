@@ -1,8 +1,7 @@
-// ECLIPSE — Realms of Eternity: content module
+// ECLIPSE — Realms of Eternity: content module (split for reliable publishing)
 import { FACTIONS } from './d_biomes.js';
-
+// ---------------- QUESTS ----------------
 const itemReward = (tier, rarity) => ({ item: { tier, rarity } });
-
 export const QUESTS = [
   {
     id: 'main1', type: 'main', name: 'Ashes of the Green Kingdom', auto: true,
@@ -14,37 +13,37 @@ export const QUESTS = [
     id: 'main2', type: 'main', name: "The Skeleton King's Crown",
     desc: 'In the Undead Kingdom a crown still rules a kingdom of the patient dead. Take it.',
     objectives: [{ type: 'boss', bossId: 'skeleton_king', count: 1, label: 'Defeat the Skeleton King' }],
-    rewards: { xp: 320, gold: 260, items: [itemReward(3, 'rare')] }, next: 'main3',
+    rewards: { xp: 320, gold: 260, items: [itemReward(3, 'rare')], fragment: 1 }, next: 'main3',
   },
   {
     id: 'main3', type: 'main', name: "Inferno's Heart",
     desc: 'The Demon Lands are an open wound. Something inside it has learned to want.',
     objectives: [{ type: 'boss', bossId: 'inferno', count: 1, label: 'Defeat Inferno' }],
-    rewards: { xp: 460, gold: 380, items: [itemReward(3, 'epic')] }, next: 'main4',
+    rewards: { xp: 460, gold: 380, items: [itemReward(3, 'epic')], fragment: 1 }, next: 'main4',
   },
   {
     id: 'main4', type: 'main', name: "Malachar's Phylactery",
     desc: 'The Frozen Mountains hold an eternal lich in a tomb of his own design. Knock.',
     objectives: [{ type: 'boss', bossId: 'malachar', count: 1, label: 'Defeat Malachar' }],
-    rewards: { xp: 620, gold: 500, items: [itemReward(4, 'epic')] }, next: 'main5',
+    rewards: { xp: 620, gold: 500, items: [itemReward(4, 'epic')], fragment: 1 }, next: 'main5',
   },
   {
     id: 'main5', type: 'main', name: "The Fallen's Feather",
-    desc: 'Azrael fell a long time ago. His temple has been waiting for someone to finish the argument.',
+    desc: "Azrael fell a long time ago. His temple has been waiting for someone to finish the argument.",
     objectives: [{ type: 'boss', bossId: 'azrael', count: 1, label: 'Defeat Azrael' }],
-    rewards: { xp: 800, gold: 640, items: [itemReward(4, 'legendary')] }, next: 'main6',
+    rewards: { xp: 800, gold: 640, items: [itemReward(4, 'legendary')], fragment: 1 }, next: 'main6',
   },
   {
     id: 'main6', type: 'main', name: 'Wings of Vorthax',
     desc: 'The Sky Islands are the bones of a heaven. The dragon nesting there ate the rest.',
     objectives: [{ type: 'boss', bossId: 'vorthax', count: 1, label: 'Defeat Vorthax' }],
-    rewards: { xp: 1000, gold: 800, items: [itemReward(5, 'legendary')] }, next: 'main7',
+    rewards: { xp: 1000, gold: 800, items: [itemReward(5, 'legendary')], fragment: 1 }, next: 'main7',
   },
   {
     id: 'main7', type: 'main', name: 'Nexus Unbound',
     desc: 'At the bottom of the Void Realm the last emperor keeps an empty throne warm.',
     objectives: [{ type: 'boss', bossId: 'nexus', count: 1, label: 'Defeat Nexus' }],
-    rewards: { xp: 1400, gold: 1100, items: [itemReward(5, 'mythical')] }, next: 'main8',
+    rewards: { xp: 1400, gold: 1100, items: [itemReward(5, 'mythical')], fragment: 1 }, next: 'main8',
   },
   {
     id: 'main8', type: 'main', name: "Eternity's Gate", secret: true,
