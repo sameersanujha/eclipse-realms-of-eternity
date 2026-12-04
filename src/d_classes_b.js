@@ -61,6 +61,6 @@ export const CLASSES_B = [
     passive: { name: 'Eternal Regeneration', desc: 'Regenerate 5% of max health and mana every second, and rise again every 2 minutes.' },
     passive2: { name: 'Void Shield', desc: 'Take 20% less damage from all sources.' },
     skills: ['Eternity I', 'Eternity II', 'Eternity III', 'Eternity IV'],
-    desc: 'Ten thousand of everything the world calls a limit. Flight, passage and resurrection included.',
+    desc: 'Three times the beginning of anyone else. Still mortal, technically.',
   },
 ];

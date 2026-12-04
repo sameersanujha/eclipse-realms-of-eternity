@@ -33,9 +33,9 @@ export const ARMOR_BASES = [
 ];
 export const TRINKET_BASES = [
   { id: 'charm', name: 'Lucky Charm', luck: 6, tier: 1, icon: '🍀' },
-  { id: 'amulet', name: 'Amulet of Warding', def: 3, hp: 2, tier: 2, icon: '📿' },
-  { id: 'sigil', name: 'Mana Sigil', mana: 24, manaRegen: 2, tier: 2, icon: '🔯' },
-  { id: 'relic', name: 'Ancient Relic', atk: 3, crit: 4, tier: 3, icon: '🏺' },
+  { id: 'amulet', name: 'Amulet of Warding', def: 3, hp: 2, tier: 2, icon: '💎' },
+  { id: 'sigil', name: 'Mana Sigil', mana: 24, manaRegen: 2, tier: 2, icon: ' Rossi' },
+  { id: 'relic', name: 'Ancient Relic', atk: 3, crit: 4, tier: 3, icon: '🏛' },
   { id: 'godtear', name: "God's Tear", atk: 8, luck: 12, mana: 60, tier: 5, icon: '💧' },
 ];
 export const POTIONS = [
@@ -46,16 +46,17 @@ export const POTIONS = [
   { id: 'luck', name: 'Luck Potion', icon: '⚗', color: '#8ac46a', desc: '+100% loot chance for 45s.', effect: { buff: { luckPct: 1 }, duration: 45 }, tier: 2, price: 110 },
   { id: 'speed', name: 'Speed Potion', icon: '⚗', color: '#c8e08a', desc: '+35% movement speed for 30s.', effect: { buff: { speedPct: 0.35 }, duration: 30 }, tier: 2, price: 100 },
   { id: 'critical', name: 'Critical Draught', icon: '⚗', color: '#f0c060', desc: '+25% critical chance for 20s.', effect: { buff: { critBonus: 0.25 }, duration: 20 }, tier: 3, price: 140 },
-  { id: 'immortality', name: 'Draught of Immortality', icon: '🍶', color: '#ffe9a8', desc: 'Become immune to damage for 6 seconds.', effect: { buff: { invuln: true }, duration: 6 }, tier: 4, price: 400 },
+  { id: 'immortality', name: 'Draught of Immortality', icon: '🍷', color: '#ffe9a8', desc: 'Become immune to damage for 6 seconds.', effect: { buff: { invuln: true }, duration: 6 }, tier: 4, price: 400 },
 ];
 export const MATERIALS = [
   { id: 'iron', name: 'Iron Shard', icon: '🔩', tier: 1, desc: 'Common metal from broken things.' },
   { id: 'bone', name: 'Ancient Bone', icon: '🦴', tier: 1, desc: 'Old, but still load-bearing.' },
-  { id: 'essence', name: 'Arcane Essence', icon: '🔷', tier: 2, desc: 'Distilled magic, faintly warm.' },
+  { id: 'essence', name: 'Arcane Essence', icon: '🔹', tier: 2, desc: 'Distilled magic, faintly warm.' },
   { id: 'shadow', name: 'Shadow Silk', icon: '🕸', tier: 2, desc: 'Spun from the space between.' },
   { id: 'ember', name: 'Everember', icon: '🔥', tier: 3, desc: 'A fire that never agreed to go out.' },
-  { id: 'fragment', name: 'Fragment of Eternity', icon: '💠', tier: 4, desc: 'A shard of the throne itself. The Immortal seeks five.' },
+  { id: 'fragment', name: 'Fragment of Eternity', icon: '💎', tier: 4, desc: 'A shard of the throne itself. The Immortal seeks five.' },
 ];
+
 export const RARITIES = [
   { id: 'common', name: 'Common', color: '#c8c4b6', mult: 1, affixes: 0, weight: 500 },
   { id: 'uncommon', name: 'Uncommon', color: '#6fc06a', mult: 1.15, affixes: 1, weight: 260 },

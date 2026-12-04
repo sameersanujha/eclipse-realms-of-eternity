@@ -1,4 +1,4 @@
-// ECLIPSE — Realms of Eternity: content module
+// ECLIPSE — Realms of Eternity: content module (split for reliable publishing)
 export const TILE = 32;
 export const WORLD_W = 200;
 export const WORLD_H = 120;
