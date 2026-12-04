@@ -54,8 +54,9 @@ export const MATERIALS = [
   { id: 'essence', name: 'Arcane Essence', icon: '🔷', tier: 2, desc: 'Distilled magic, faintly warm.' },
   { id: 'shadow', name: 'Shadow Silk', icon: '🕸', tier: 2, desc: 'Spun from the space between.' },
   { id: 'ember', name: 'Everember', icon: '🔥', tier: 3, desc: 'A fire that never agreed to go out.' },
-  { id: 'fragment', name: 'Fragment of Eternity', icon: '💠', tier: 4, desc: 'A haunch of the throne itself. The Immortal seeks five.' },
+  { id: 'fragment', name: 'Fragment of Eternity', icon: '💠', tier: 4, desc: 'A shard of the throne itself. The Immortal seeks five.' },
 ];
+
 export const RARITIES = [
   { id: 'common', name: 'Common', color: '#c8c4b6', mult: 1, affixes: 0, weight: 500 },
   { id: 'uncommon', name: 'Uncommon', color: '#6fc06a', mult: 1.15, affixes: 1, weight: 260 },
@@ -74,7 +75,7 @@ export const AFFIXES = [
   { id: 'poison', name: 'of Venom', icon: '🟢', add: { poison: 6 }, pct: {} },
   { id: 'leech', name: 'of Thirst', icon: '🩸', add: { lifesteal: 3 }, pct: {} },
   { id: 'mana', name: 'of the Well', icon: '🔵', add: { manaRegen: 2 }, pct: {} },
-  { id: 'apk', name: 'of Fury', icon: '⚔', add: { atk: 3 }, pct: { atk: 0.08 } },
+  { id: 'atk', name: 'of Fury', icon: '⚔', add: { atk: 3 }, pct: { atk: 0.08 } },
   { id: 'def', name: 'of the Wall', icon: '🛡', add: { def: 3 }, pct: { def: 0.08 } },
   { id: 'hp', name: 'of Vitality', icon: '❤', add: { hp: 14 }, pct: {} },
   { id: 'speed', name: 'of the Wind', icon: '💨', add: { speed: 6 }, pct: {} },
