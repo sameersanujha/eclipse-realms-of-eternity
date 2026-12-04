@@ -1,1 +1,1351 @@
-import{TILE as e,T as t,TILEDEF as s,BIOMES as i,CLASSES as a,ABILITIES as r,ENEMY_TYPES as n,RANKS as o,RANK_BY_ID as h,BOSSES as l,RARE_SPAWNS as d,FACTIONS as c,WEAPON_BASES as m,ARMOR_BASES as u,TRINKET_BASES as p,POTIONS as f,MATERIALS as y,RARITIES as g,RARITY_BY_ID as x,AFFIXES as v,QUESTS as k,WORLD_EVENTS as w,ELEMENT_COLORS as b,SAVE_KEY as M,META_KEY as I,SKILL_NODES as T}from"./data.js";import{World as S}from"./world.js";import{Player as E,Enemy as P,Boss as R,Projectile as _,Pickup as z,Ally as D}from"./entities.js";import{mulberry32 as B,clamp as O,rand as j,randInt as q,chance as H,pick as A,dist as $,angleTo as N,uid as F,fmt as L}from"./utils.js";const Q=Object.fromEntries(a.map(e=>[e.id,e])),U=Object.fromEntries(l.map(e=>[e.id,e])),C={arrow:{color:"#d8c890",speed:520,dmg:.9,size:5},bone_arrow:{color:"#e0dcc0",speed:500,dmg:.9,size:5},venom:{color:"#9be36a",speed:430,dmg:.8,size:6,status:"poison"},spirit:{color:"#a8d8ff",speed:360,dmg:1,size:8,homing:.5},soul_bolt:{color:"#c48bff",speed:420,dmg:1.1,size:8,homing:.3},shadow_arrow:{color:"#8a6ad0",speed:540,dmg:1,size:5},dark_orb:{color:"#8a4a9a",speed:380,dmg:1.15,size:9},spore:{color:"#9be36a",speed:340,dmg:.8,size:7,status:"poison"},thorn:{color:"#9be36a",speed:500,dmg:1,size:5},flame_arrow:{color:"#ff9a4a",speed:560,dmg:1,size:6},fireball:{color:"#ff8a3a",speed:380,dmg:1.25,size:10},shadow_orb:{color:"#b06a9a",speed:400,dmg:1.1,size:8},void_bolt:{color:"#b79bff",speed:460,dmg:1.2,size:8},arrow_player:{color:"#e8e0b0",speed:900,dmg:1,size:5}};export class Game{constructor(e,t){this.ui=e,this.audio=t,this.rng=B((2654435769^Date.now())>>>0),this.world=null,this.player=null,this.enemies=[],this.projectiles=[],this.pickups=[],this.particles=[],this.floatTexts=[],this.telegraphs=[],this.beams=[],this.zones=[],this.timers=[],this.afterimages=[],this.allies=[],this.npcs=[],this.camera={x:0,y:0,shake:0,shakeT:0,zoom:2},this.time=0,this.dayLength=360,this.timeOfDay=.22,this.eventTimer=70,this.activeEvent=null,this.eventTime=0,this.rep={};for(const e of c)this.rep[e.id]=0;this.villageRep=0,this.questState={},this.bossRecords={},this.saint=0,this.spawnTimer=0,this.autosaveTimer=0,this.paused=!1,this.nearby=null,this.interactTarget=null,this.meta=this.loadMeta(),this.currentBiome=0,this.lastSave=0,this.rareSpawned=0,this.tipsShown={},this.admin={godMode:!1,oneShot:!1},this.runes=[]}newGame(e,t){const s=this.hashSeed(t);this.rng=B(s),this.world=new S(s),this.seed=s,this.player=new E(this,e),this.time=0,this.timeOfDay=.22,this.enemies=[],this.projectiles=[],this.pickups=[],this.particles=[],this.floatTexts=[],this.telegraphs=[],this.beams=[],this.zones=[],this.timers=[],this.allies=[],this.afterimages=[],this.admin={godMode:!1,oneShot:!1},this.runes=[],this.questState={},this.bossRecords={},this.eventTimer=80,this.activeEvent=null,this.eventTime=0,this.spawnTimer=0,this.autosaveTimer=0,this.rep={};for(const e of c)this.rep[e.id]=0;this.villageRep=0,this.currentBiome=0,this.camera.x=this.player.x,this.camera.y=this.player.y,this.npcs=this.world.npcs.map(e=>({...e})),this.respawnGuards(),this.spawnRunes();for(let e=0;e<26;e++)this.spawnAmbientEnemy(!0);for(let e=0;e<6;e++)this.spawnEnemyNear(0,this.world.village.cx+520,this.world.village.cy,"common").aggro=!1;this.startQuest("main1"),this.startQuest("side_forge"),this.ui.toast("You wake beneath the eclipse. The realms are waiting.","good"),this.ui.refreshFactions(),this.ui.refreshQuestTracker(),this.ui.refreshHUD(),this.ui.refreshInventory(),this.save()}hashSeed(e){if(!e||!(e+"").trim())return(1597463007^Date.now())>>>0;let t=2166136261;const s=e+"";for(let e=0;e<s.length;e++)t^=s.charCodeAt(e),t=Math.imul(t,16777619);return t>>>0}respawnGuards(){this.allies=this.allies.filter(e=>"summon"===e.kind&&!e.dead);const t=this.world.village,s=[{x:(t.x+1.5)*e,y:(t.y+1.5)*e},{x:(t.x+t.w-1.5)*e,y:(t.y+1.5)*e},{x:(t.x+6.5)*e,y:(t.y+t.h-1.5)*e},{x:(t.x+11.5)*e,y:(t.y+6.5)*e}];for(const e of s)this.allies.push(new D(this,{kind:"guard",name:"Village Guard",x:e.x,y:e.y,hp:260,atk:16+1.5*this.player.level,color:"#9aa0a8",emoji:"💂"}))}update(t,s){if(!this.world||!this.player)return;if(this.paused)return;this.time+=t,this.timeOfDay=(this.timeOfDay+t/this.dayLength)%1,this.updateCamera(t),this.updateRunes(t);for(let e=this.timers.length-1;e>=0;e--){const s=this.timers[e];s.t-=t,s.t<=0&&(s.fn(),this.timers.splice(e,1))}for(let e=this.telegraphs.length-1;e>=0;e--){const s=this.telegraphs[e];s.t+=t,s.t>=s.delay&&(s.onTrigger&&s.onTrigger(),this.telegraphs.splice(e,1))}for(let e=this.beams.length-1;e>=0;e--)this.beams[e].life-=t,this.beams[e].life<=0&&this.beams.splice(e,1);for(let e=this.zones.length-1;e>=0;e--){const s=this.zones[e];if(s.life-=t,s.tick=(s.tick||0)+t,s.life<=0)this.zones.splice(e,1);else if(s.tick>=.4){if(s.tick=0,s.heal&&$(this.player.x,this.player.y,s.x,s.y)<s.r&&(this.player.hp=Math.min(this.player.s.hp,this.player.hp+this.player.s.hp*s.heal*.4)),s.dmg)for(const e of this.enemies)!e.dead&&$(e.x,e.y,s.x,s.y)<s.r&&this.damageEnemy(e,s.dmg,{element:"holy"});s.spawn&&this.summonMinion(s.spawn,s.x+j(this.rng,-30,30),s.y+j(this.rng,-30,30),null,.6)}}if(this.player.dead)return void this.updateParticles(t);this.player.update(t,s),this.currentBiome=this.world.regionAt(this.player.x/e,this.player.y/e);for(const e of this.enemies)e.update(t);for(const e of this.allies)e.update(t);for(const e of this.projectiles)e.update(t);for(const e of this.pickups)e.update(t);this.updateSpawning(t),this.updateBosses(t),this.updateEvents(t),this.updateParticles(t),this.updateInteract(),this.enemies=this.enemies.filter(e=>!e.dead);const i=this.player.x,a=this.player.y;this.enemies=this.enemies.filter(e=>e.isBoss||e.eventSpawn||$(e.x,e.y,i,a)<1800),this.allies=this.allies.filter(e=>!e.dead),this.projectiles=this.projectiles.filter(e=>!e.dead),this.pickups=this.pickups.filter(e=>!e.dead),this.ui.updateHUD(),this.autosaveTimer+=t,this.autosaveTimer>25&&(this.autosaveTimer=0,this.save())}updateCamera(e){const t=this.player,s=t.x,i=t.y,a=1-Math.pow(1e-4,e);this.camera.x+=(s-this.camera.x)*a,this.camera.y+=(i-this.camera.y)*a,this.camera.shakeT>0?(this.camera.shakeT-=e,this.camera.sx=j(this.rng,-1,1)*this.camera.shake,this.camera.sy=j(this.rng,-1,1)*this.camera.shake):(this.camera.sx=0,this.camera.sy=0)}updateParticles(e){for(let t=this.particles.length-1;t>=0;t--){const s=this.particles[t];s.life-=e,s.x+=s.vx*e,s.y+=s.vy*e,s.vy+=(s.grav||0)*e,s.vx*=.97,s.life<=0&&this.particles.splice(t,1)}for(let t=this.floatTexts.length-1;t>=0;t--){const s=this.floatTexts[t];s.life-=e,s.y-=34*e,s.life<=0&&this.floatTexts.splice(t,1)}for(let t=this.afterimages.length-1;t>=0;t--){const s=this.afterimages[t];s.life-=e,s.life<=0&&this.afterimages.splice(t,1)}}updateSpawning(e){this.spawnTimer-=e,this.spawnTimer>0||(this.spawnTimer=.42,this.enemies.length>=44+Math.min(22,Math.floor(this.player.level/2))||this.world.isVillage(this.player.x,this.player.y)||this.spawnAmbientEnemy(!1))}spawnAmbientEnemy(t){const s=this.player,a=this.currentBiome,r=i[a].enemyTable;let n=0;for(const[,e]of r)n+=e;let o=this.rng()*n,h=r[0][0];for(const[e,t]of r)if(o-=t,o<=0){h=e;break}const l=j(this.rng,0,2*Math.PI),d=t?j(this.rng,200,520):j(this.rng,380,640);let c=s.x+Math.cos(l)*d,m=s.y+Math.sin(l)*d;if(this.world.isSolidPx(c,m)||this.world.isVillage(c,m)){const e=this.world.randomWalkableNear(this.rng,c,m,10);c=e.x,m=e.y}if(this.world.isVillage(c,m))return;if(this.world.regionAt(c/e,m/e)!==a)return;const u=this.rng();let p="common";u>.93?p="elite":u>.72&&(p="advanced"),this.world.isDungeon(Math.floor(c/e),Math.floor(m/e))&&this.rng()<.5&&(p=this.rng()<.25?"elite":"advanced");const f=.004+12e-5*this.player.s.luck;if(this.rng()<f)return void this.spawnRare(a,c,m);const y=new P(this,h,c,m,{rank:p,biome:a});this.enemies.push(y),this.world.isDungeon(Math.floor(c/e),Math.floor(m/e))&&(y.aggro=!1)}spawnRare(e,t,s){const i=d.filter(e=>n.find(t=>t.id===e.enemyId)),a=A(this.rng,i),r=new P(this,a.enemyId,t,s,{rank:a.rank,biome:e,rare:!0,rareData:a,name:a.name});r.isRare=!0,r.rareData=a,r.scaleStats(this.player.level),r.hp=r.maxHp,r.color=a.color,r.xpValue=Math.round(2.2*r.xpValue),r.goldValue=Math.round(2.5*r.goldValue),this.enemies.push(r),this.ui.toast(`A rare horror stirs: ${a.name}!`,"bad"),this.ui.banner(a.name,"Rare spawn"),this.audio.sfx("rare"),this.rareSpawned++}spawnEnemyNear(e,t,s,a="common",r=null){let n=r;if(!n){const t=i[e].enemyTable;let s=0;for(const[,e]of t)s+=e;let a=this.rng()*s;for(const[e,s]of t)if(a-=s,a<=0){n=e;break}}const o=this.world.randomWalkableNear(this.rng,t,s,7),h=new P(this,n,o.x,o.y,{rank:a,biome:e});return h.aggro=!0,this.enemies.push(h),h}updateBosses(e){const t=this.player;for(const[s,i]of this.world.bossSpawns){const a=this.bossRecords[i.bossId]||(this.bossRecords[i.bossId]={defeated:!1,respawn:0,alive:!1});if(a.respawn>0)a.respawn-=e;else if(!a.alive&&$(t.x,t.y,i.x,i.y)<460){const e=new R(this,i.bossId,i.x,i.y,s);this.enemies.push(e),a.alive=!0,a.entity=e}}if(this.world.sanctum&&this.world.sanctum.unlocked){const s=this.bossRecords.eternal_guardian||(this.bossRecords.eternal_guardian={defeated:!1,respawn:0,alive:!1});if(!s.alive&&s.respawn<=0&&!s.defeated&&$(t.x,t.y,this.world.sanctum.guardian.x,this.world.sanctum.guardian.y)<500){const e=new R(this,"eternal_guardian",this.world.sanctum.guardian.x,this.world.sanctum.guardian.y,7);this.enemies.push(e),s.alive=!0,s.entity=e}s.respawn>0&&(s.respawn-=e)}}playerAttack(){const e=this.player,t=e.equipment.weapon,s=t?t.weaponKind:"melee";e.attackCd=1/((t?t.attackSpeedBase:2)*(1+e.s.attackSpeed/100)),e.attackAnim=1,this.audio.sfx("swing");const i=e.s.atk*(.9+("archer"===e.classId?.04:0)),a=t&&t.element?t.element:"none";if("bow"===s||"staff"===s)this.spawnPlayerProjectile(e.aim,i,a,"staff"===s?b[a]||"#c8b0ff":"#e8e0b0","staff"===s),e.mana=Math.max(0,e.mana-("staff"===s?2:0));else{const r=(t?t.rangeBase:46)*("spearman"===e.classId?1.35:1),n="heavy"===s?.95:"dagger"===s?.55:.8;this.slashEffect(e.x,e.y,e.aim,r,a);let o=0;for(const h of this.enemies){if(h.dead)continue;if($(e.x,e.y,h.x,h.y)>r+h.r)continue;const l=N(e.x,e.y,h.x,h.y);if(!(Math.abs((l-e.aim+3*Math.PI)%(2*Math.PI)-Math.PI)>n)&&(this.damageEnemy(h,i,{element:a,crit:!0,source:e,weaponKind:s,poison:t&&"poison"===a?4:0,burn:t&&"fire"===a?3:0}),o++,o>8))break}"heavy"===s&&o&&this.cameraShake(5,.15)}}spawnPlayerProjectile(e,t,s,i,a){const r=this.player,n=900*("archer"===r.classId?1.15:1);this.projectiles.push(new _(this,{x:r.x+18*Math.cos(e),y:r.y+18*Math.sin(e),vx:Math.cos(e)*n,vy:Math.sin(e)*n,damage:t,element:s,color:i,owner:"player",srcPlayer:!0,radius:a?9:5,size:a?9:5,life:1.1,pierce:"lightning"===s?1:0}))}slashEffect(e,t,s,i,a){const r=b[a]||"#f0ead8";this.particles.push({x:e,y:t,vx:0,vy:0,life:.16,maxLife:.16,color:r,size:2,arc:{angle:s,reach:i},type:"slash"});for(let a=0;a<4;a++){const a=s+j(this.rng,-.5,.5);this.particles.push({x:e+Math.cos(a)*i*.6,y:t+Math.sin(a)*i*.6,vx:120*Math.cos(a),vy:120*Math.sin(a),life:.3,maxLife:.3,color:r,size:2.5,grav:0})}}damageEnemy(e,t,s={}){if(e.dead)return 0;if(e.invuln>0)return 0;const i=this.player,a=this.isOneShot();a&&(t=4*(e.maxHp||e.hp||1)+9999);let r=t,n=!1;H(this.rng,(s.crit?i.s.crit:0)/100)&&(n=!0,r*=1.85);const o=s.element||"none";"fire"===o?r+=i.s.fire:"poison"===o?r+=i.s.poison:"ice"===o&&(r+=i.s.ice),"assassin"!==i.classId||e.hasHitPlayer||(r*=1.5),"skeleton"===i.classId&&(r*=1.03),r*=100/(100+e.def),r=Math.max(1,r),e.hp-=r,e.hitFlash=.14,e.aggro=!0,e.hasHitPlayer=e.hasHitPlayer||!1,s.poison&&(e.poison={t:5,dps:.18*i.s.atk,tick:0,src:i}),s.burn&&(e.burn={t:4,dps:.22*i.s.atk,tick:0,src:i}),s.freeze&&(e.freezeTimer=Math.max(e.freezeTimer,s.freeze));const h=i.s.lifesteal+("demon"===i.classId?6:0);return h>0&&(i.hp=Math.min(i.s.hp,i.hp+r*(h/100))),this.floatText(a?"∞":r,e.x,e.y-e.r-8,n?"#ffd76a":"#ff5a5a",n),this.audio.sfx(n?"crit":"hit"),this.addParticleExplosion(e.x,e.y,b[o]||"#e8dcc0",n?8:4),"lightning"===o&&!1!==s.chain&&this.chainLightning(e,.55*r,3),e.hp<=0&&this.killEnemy(e),r}chainLightning(e,t,s){const i=this.player,a=new Set([e]);let r=e;for(let e=0;e<s;e++){let e=null,s=175;for(const t of this.enemies){if(t.dead||a.has(t))continue;const i=$(r.x,r.y,t.x,t.y);i<s&&(s=i,e=t)}if(!e)break;this.beams.push({x1:r.x,y1:r.y,x2:e.x,y2:e.y,life:.16,color:"#e8e85a",width:7,arc:!0}),this.damageEnemy(e,t,{element:"lightning",crit:!0,source:i,chain:!1}),a.add(e),r=e}}damagePlayer(e,t={}){const s=this.player;if(!s||s.dead)return;if(this.isGodMode())return s.hp=s.s.hp,void(H(this.rng,.25)&&this.floatText("ETERNAL",s.x,s.y-26,"#ffe9a8"));if(s.iframe>0||s.s.invuln)return;let i=e;i*=100/(100+s.s.def),"soldier"===s.classId&&s.hp<.5*s.s.hp&&(i*=.88),"immortal"===s.classId&&(i*=.8),s.buffs.some(e=>"Sanctuary"===e.name)&&(i*=.6),i=Math.max(1,i),s.hp-=i,s.hitFlash=.2,s.iframe=.12,t.source&&"hazard"!==t.source&&(t.source.hasHitPlayer=!0),t.source&&t.source.isBoss&&(s.iframe=.2),this.floatText(i,s.x,s.y-24,"#ff8a8a",!1),this.audio.sfx("hurt"),this.cameraShake(4,.12),s.hp<=0&&this.killPlayer()}killEnemy(e,t=!1){if(e.dead)return;e.dead=!0;const s=this.player;if(s.kills++,this.addParticleExplosion(e.x,e.y,e.color||"#e8dcc0",e.isBoss?90:18),this.audio.sfx(e.isBoss?"bossdie":"kill"),e.isBoss&&s.bossKills++,e.isBoss){const t=this.bossRecords[e.bossId]||(this.bossRecords[e.bossId]={});t.alive=!1,t.defeated=!0,t.respawn="eternal_guardian"===e.bossId?0:300,this.ui.hideBoss(),this.cameraShake(20,1),this.ui.banner(e.data.name+" FALLS",e.data.epithet),this.onBossKilled(e)}t||this.dropLoot(e),this.progressKill(e),e.isBoss?this.changeRep(e.faction,-6,!1):this.changeRep(e.faction,-1.1,!0),s.addXp(e.xpValue),this.ui.refreshHUD()}dropLoot(e){const t=this.player,s=1+t.s.luck/140+("skeleton"===t.classId?.3:0),a=Math.max(1,Math.round(e.goldValue*j(this.rng,.8,1.3)));if(this.pickups.push(new z(this,e.x,e.y,null,a)),e.isBoss){const t=e.data,s=3;for(let t=0;t<s;t++){const t=this.rollRarity(2+e.phase,!0);this.pickups.push(new z(this,e.x+j(this.rng,-40,40),e.y+j(this.rng,-40,40),this.makeItem({tier:Math.min(5,2+Math.floor(this.player.level/7)),rarity:t})))}if("eternal_guardian"!==t.id){const t=this.makeItem({material:"fragment",count:1});this.pickups.push(new z(this,e.x+20,e.y-10,t))}return void this.pickups.push(new z(this,e.x-22,e.y+12,this.makeItem({potion:"immortality"})))}if(e.isRare){const s=this.rollRarity(6,!0);return this.pickups.push(new z(this,e.x+14,e.y,this.makeItem({tier:Math.min(5,2+Math.floor(t.level/6)),rarity:s}))),void this.pickups.push(new z(this,e.x-14,e.y,this.makeItem({material:"essence",count:2})))}if(H(this.rng,.35*s)&&this.pickups.push(new z(this,e.x,e.y,this.makeItem({material:A(this.rng,["iron","bone","shadow","essence","ember"])}))),H(this.rng,.22*s)&&this.pickups.push(new z(this,e.x+8,e.y+8,this.makeItem({potion:A(this.rng,["health","health","mana","strength","defense"])}))),H(this.rng,(.09+.03*(e.rank.mult-1))*s)){const s=O(i[e.biome].tier<=2?1:i[e.biome].tier<=4?2:3,1,4);this.pickups.push(new z(this,e.x-6,e.y+6,this.makeItem({tier:s,rarity:this.rollRarity(e.rank.mult,!1),level:t.level})))}e.isBoss&&this.pickups.push(new z(this,e.x,e.y,this.makeItem({potion:"health",count:3})))}onBossKilled(e){const t=e.bossId,s=e.data;for(const[e,s]of Object.entries(this.questState)){if("active"!==s.state)continue;const i=k.find(t=>t.id===e);i&&(i.objectives.forEach((e,i)=>{"boss"===e.type&&e.bossId===t&&(s.progress[i]=1)}),this.checkQuestCompletion(e))}"eternal_guardian"===t&&this.ui.banner("THE THRONE IS OPEN","Immortality waits"),this.changeRep(s.faction,-8,!1)}killPlayer(){const e=this.player;if(e.dead)return;if("immortal"===e.classId&&(!e.reviveTimer||e.reviveTimer<=0))return e.reviveTimer=300,e.hp=.5*e.s.hp,e.iframe=2,this.ui.banner("RESURRECTION","Eternity is not finished with you"),this.addParticleExplosion(e.x,e.y,"#ffe9a8",80),void this.audio.sfx("levelup");e.dead=!0,e.hp=0,this.audio.sfx("death"),this.projectiles=[],this.telegraphs=[];const t=Math.floor(.1*e.gold);e.gold-=t,this.ui.showDeath(t),this.meta.deaths=(this.meta.deaths||0)+1,this.saveMeta()}revivePlayer(){const e=this.player;e.dead=!1,e.hp=Math.round(.6*e.s.hp),e.mana=Math.round(.6*e.s.mana);const t=this.world.playerStart();e.x=t.x,e.y=t.y,e.iframe=3,this.enemies=this.enemies.filter(t=>!!t.isBoss||$(t.x,t.y,e.x,e.y)>900),this.ui.closePanels(),this.ui.refreshHUD()}useAbility(e){const t=this.player;if(!t||t.dead)return;const s=t.abilities[e];if(!s)return;if(t.cooldowns[e]>0)return void this.audio.sfx("nomana");if(t.mana<s.cost)return this.ui.toast("Not enough mana.","bad"),void this.audio.sfx("nomana");t.mana-=s.cost,t.cooldowns[e]=s.cd;const i=t.s.atk*(1+t.s.abilityPct),a=t.aim;this.audio.sfx(s.ult?"ult":"cast");const r=s.color||b[s.element]||"#f0e0a0";switch(s.effect){case"projectile":{const e=s.count||1;for(let n=0;n<e;n++){const o=a+(n-(e-1)/2)*(s.spread||.2);this.projectiles.push(new _(this,{x:t.x+18*Math.cos(o),y:t.y+18*Math.sin(o),vx:Math.cos(o)*s.speed,vy:Math.sin(o)*s.speed,damage:i*s.dmg,element:s.element||"none",color:r,owner:"player",srcPlayer:!0,radius:s.size||8,size:s.size||8,life:980===s.speed?.6:1.4,pierce:s.pierce||0,status:s.poison?"poison":s.burn?"burn":s.slow?"freeze":null}))}break}case"nova":{const e=s.radius;this.addParticleExplosion(t.x,t.y,r,34),this.zones.push({x:t.x,y:t.y,r:e,life:.4,color:r,kind:"nova"});for(const a of this.enemies)if(!a.dead&&$(t.x,t.y,a.x,a.y)<e+a.r&&(this.damageEnemy(a,i*s.dmg,{element:s.element||"none",crit:!0,source:t,burn:s.burn,freeze:s.slow}),s.stun&&(a.stunTimer=Math.max(a.stunTimer,s.stun)),s.slow&&(a.slowTimer=s.slow,a.slowMul=.5),s.knockback)){const e=N(t.x,t.y,a.x,a.y);this.world.moveCircle(a,40*Math.cos(e),40*Math.sin(e),a.r)}this.cameraShake(6,.2);break}case"heal":{const e=t.s.hp*s.amount;t.hp=Math.min(t.s.hp,t.hp+e),this.floatText("+"+Math.round(e),t.x,t.y-26,"#8fe08f"),this.addParticleExplosion(t.x,t.y,"#8fe08f",24),s.cleanse&&(t.buffs=t.buffs.filter(e=>!e.negative),this.applyPlayerStatus("slow",0,1),t.recalc());break}case"buff":t.buffs.push({name:s.name,t:s.duration,maxT:s.duration,mods:s.buffs}),t.recalc(),this.floatText(s.name,t.x,t.y-30,"#f0d890"),this.addParticleExplosion(t.x,t.y,"#f0d890",18);break;case"selfbuff":t.hp-=t.s.hp*s.selfDamagePct,t.buffs.push({name:s.name,t:s.duration,maxT:s.duration,mods:s.buffs}),t.recalc(),this.addParticleExplosion(t.x,t.y,"#e05a5a",26);break;case"summon":{const e=s.count||1,a="necromancer"===t.classId?1.5*s.duration:s.duration;for(let n=0;n<e;n++){const e=j(this.rng,0,2*Math.PI);this.allies.push(new D(this,{kind:"summon",name:s.summon,shape:"undead",x:t.x+34*Math.cos(e),y:t.y+34*Math.sin(e),hp:80+12*t.level,atk:i*(s.dmgMult||.7),color:r,life:a,owner:t,speed:104}))}this.addParticleExplosion(t.x,t.y,r,30);break}case"dash":{const e=s.backwards?a+Math.PI:a,n=18,o=Math.floor(s.distance/n),h=new Set;for(let a=0;a<o;a++){this.world.moveCircle(t,Math.cos(e)*n,Math.sin(e)*n,t.r),this.addAfterimage(t.x,t.y,r);for(const e of this.enemies)e.dead||h.has(e)||$(t.x,t.y,e.x,e.y)<t.r+e.r+6&&(h.add(e),this.damageEnemy(e,i*s.dmg,{element:s.element||"none",crit:!0,source:t}),s.stun&&(e.stunTimer=s.stun))}s.iframe&&(t.iframe=s.iframe),this.cameraShake(4,.15);break}case"blink":{const e=t.x+Math.cos(a)*s.distance,n=t.y+Math.sin(a)*s.distance;this.addParticleExplosion(t.x,t.y,r,20);let o=e,h=n;for(let e=0;e<10&&this.world.isSolidPx(o,h);e++)o-=12*Math.cos(a),h-=12*Math.sin(a);t.x=o,t.y=h,this.addParticleExplosion(t.x,t.y,r,24);for(const e of this.enemies)!e.dead&&$(t.x,t.y,e.x,e.y)<80+e.r&&this.damageEnemy(e,i*s.dmg,{element:s.element||"dark",crit:!0,source:t});break}case"meteor":for(let e=0;e<s.count;e++){const e=t.x+j(this.rng,-320,320),a=t.y+j(this.rng,-320,320),n=s.delay+j(this.rng,0,.5);this.telegraphs.push({x:e,y:a,r:s.radius,delay:n,t:0,color:"rgba(255,140,80,.32)",kind:"meteor"}),this.timers.push({t:n,fn:()=>{this.addParticleExplosion(e,a,r,26),this.cameraShake(5,.18);for(const r of this.enemies)!r.dead&&$(e,a,r.x,r.y)<s.radius+r.r&&this.damageEnemy(r,i*s.dmg,{element:s.element||"fire",crit:!0,source:t,burn:3})}})}break;case"beam":{const e=s.length||300,n=t.x+Math.cos(a)*e,o=t.y+Math.sin(a)*e;this.beams.push({x1:t.x,y1:t.y,x2:n,y2:o,life:.28,color:r,width:s.width||14}),this.lineDamage(t.x,t.y,n,o,s.width||14,i*s.dmg,s.element||"none",s.lifesteal),this.cameraShake(4,.15);break}case"freezeAll":for(const e of this.enemies)e.dead||(e.isBoss?(e.freezeTimer=Math.max(e.freezeTimer,.35*s.duration),e.slowTimer=3,e.slowMul=.5):e.freezeTimer=Math.max(e.freezeTimer,s.duration),this.addParticleExplosion(e.x,e.y,"#a8d8ff",6));this.ui.banner("TIME STOPS","For a moment, nothing moves"),this.addParticleExplosion(t.x,t.y,"#a8d8ff",60),this.cameraShake(8,.4);break;case"spin":for(let e=0;e<s.spins;e++)this.timers.push({t:.09*e,fn:()=>{this.zones.push({x:t.x,y:t.y,r:s.radius,life:.18,color:r,kind:"nova"});for(const e of this.enemies)!e.dead&&$(t.x,t.y,e.x,e.y)<s.radius+e.r&&this.damageEnemy(e,i*s.dmg*.4,{element:s.element||"none",crit:!0,source:t})}});break;case"sanctuary":this.zones.push({x:t.x,y:t.y,r:s.radius,life:s.duration,color:"#ffe9a8",heal:s.heal/10,dmg:i*s.dmg,kind:"sanctuary"}),t.buffs.push({name:"Sanctuary",t:s.duration,maxT:s.duration,mods:{}}),this.addParticleExplosion(t.x,t.y,"#ffe9a8",60);break;case"strike":{let e=null,a=1e9;for(const t of this.enemies){if(t.dead)continue;const s=$(this.ui.mouse.wx,this.ui.mouse.wy,t.x,t.y);s<a&&s<260&&(a=s,e=t)}if(!e)for(const s of this.enemies){if(s.dead)continue;const i=$(t.x,t.y,s.x,s.y);i<a&&i<220&&(a=i,e=s)}e?(this.beams.push({x1:t.x,y1:t.y,x2:e.x,y2:e.y,life:.3,color:r,width:22}),this.damageEnemy(e,i*s.dmg,{element:s.element||"dark",crit:!0,source:t}),this.cameraShake(10,.3)):this.ui.toast("No target in reach.","bad");break}}this.ui.refreshHUD()}lineDamage(e,t,s,i,a,r,n,o){const h=this.player;for(const l of this.enemies){if(l.dead)continue;const d=s-e,c=i-t;let m=((l.x-e)*d+(l.y-t)*c)/(d*d+c*c);m=O(m,0,1),$(l.x,l.y,e+d*m,t+c*m)<a+l.r&&(this.damageEnemy(l,r,{element:n||"none",crit:!0,source:h}),o&&(h.hp=Math.min(h.s.hp,h.hp+r*o*.15)))}}bossBeam(e,t,s){const i=e.x+700*Math.cos(t),a=e.y+700*Math.sin(t);this.beams.push({x1:e.x,y1:e.y,x2:i,y2:a,life:.5,color:e.data.color,width:26});const r=this.player,n=i-e.x,o=a-e.y;let h=((r.x-e.x)*n+(r.y-e.y)*o)/(n*n+o*o);h=O(h,0,1),$(r.x,r.y,e.x+n*h,e.y+o*h)<30+r.r&&this.damagePlayer(s,{source:e,element:"void"}),this.cameraShake(9,.3)}spawnEnemyProjectile(e,t,s=0){const i=C[t]||C.arrow,a=N(e.x,e.y,this.player.x,this.player.y)+s;this.projectiles.push(new _(this,{x:e.x+16*Math.cos(a),y:e.y+16*Math.sin(a),vx:Math.cos(a)*i.speed,vy:Math.sin(a)*i.speed,damage:e.atk*i.dmg,element:t.includes("flame")?"fire":t.includes("venom")?"poison":t.includes("void")?"void":"physical",color:i.color,owner:"enemy",source:e,radius:i.size,size:i.size,life:2.4,status:i.status,homing:i.homing||0}))}spawnBossProjectile(e,t,s){this.projectiles.push(new _(this,{x:e.x+30*Math.cos(t),y:e.y+30*Math.sin(t),vx:330*Math.cos(t),vy:330*Math.sin(t),damage:.7*e.atk,element:"void",color:s,owner:"enemy",source:e,radius:11,size:11,life:3.2}))}summonMinion(e,t,s,i,a=0){const r=this.world.randomWalkableNear(this.rng,t,s,4),n=i&&i.isBoss?"advanced":"common",o=this.world.regionAt(r.tx,r.ty),h=new P(this,e,r.x,r.y,{rank:n,biome:o});return h.aggro=!0,h.life=a,i&&(h.atk=Math.round(.7*h.atk)),this.enemies.push(h),this.addParticleExplosion(r.x,r.y,"#8a5ad0",10),h}makeItem(e={}){const t=this.rng;if(e.potion){const t=f.find(t=>t.id===e.potion)||f[0];return{uid:F(),kind:"potion",baseId:t.id,name:t.name,icon:t.icon,color:t.color,desc:t.desc,effect:t.effect,price:t.price,tier:t.tier,stackable:!0,count:e.count||1,rarity:"common"}}if(e.material){const t=y.find(t=>t.id===e.material)||y[0];return{uid:F(),kind:"material",baseId:t.id,name:t.name,icon:t.icon,desc:t.desc,tier:t.tier,stackable:!0,count:e.count||1,color:"fragment"===t.id?"#f0d060":"#b8b4a6",rarity:"fragment"===t.id?"divine":"common",price:30*t.tier}}let s=null,i="weapon";e.baseId&&(s=m.find(t=>t.id===e.baseId),s&&(i="weapon"),s||(s=u.find(t=>t.id===e.baseId),s&&(i="armor")),s||(s=p.find(t=>t.id===e.baseId),s&&(i="trinket")));const a=e.tier||1,r=e.rarity||this.rollRarity(0,!1),n=x[r]||g[0];if(!s){const e="armor"===i?u:"trinket"===i?p:m,r=e.filter(e=>e.tier<=Math.max(1,Math.ceil(1.2*a)));s=A(t,r.length?r:e)}i=u.includes(s)?"armor":p.includes(s)?"trinket":"weapon";const o=1+.02*((e.level||1)-1),h={},l=1+.34*(a-1);"weapon"===i?(h.atk=Math.round(s.atk*l*n.mult*o),s.manaRegen&&(h.manaRegen=s.manaRegen),s.lifesteal&&(h.lifesteal=Math.round(100*s.lifesteal)),s.crit&&(h.crit=s.crit)):"armor"===i?(h.def=Math.round(s.def*l*n.mult*o),s.hp&&(h.hp=Math.round(s.hp*a*n.mult*4)),s.mana&&(h.mana=Math.round(s.mana*n.mult)),s.speed&&(h.speed=s.speed),s.crit&&(h.crit=s.crit)):(s.atk&&(h.atk=Math.round(s.atk*n.mult*l)),s.def&&(h.def=Math.round(s.def*n.mult*l)),s.hp&&(h.hp=Math.round(s.hp*n.mult*4)),s.mana&&(h.mana=Math.round(s.mana*n.mult)),s.luck&&(h.luck=Math.round(s.luck*n.mult)),s.crit&&(h.crit=s.crit),s.manaRegen&&(h.manaRegen=s.manaRegen));const d=[],c=[...v];for(let e=0;e<n.affixes&&c.length;e++){const e=q(t,0,c.length-1),s=c.splice(e,1)[0];d.push(s);for(const[e,i]of Object.entries(s.add)){const s=Math.round(i*(1+.45*(a-1))*(.7+.6*t()));h[e]=(h[e]||0)+s}for(const[e,t]of Object.entries(s.pct||{}))h[e]=(h[e]||0)+Math.round(("weapon"===i?h.atk||1:20)*t)}const k=`${"common"!==n.id?n.name+" ":""}${s.name}${d[0]?" "+d[0].name:""}`;return{uid:F(),kind:i,baseId:s.id,name:k,icon:s.icon||"⚔",color:n.color,rarity:n.id,tier:a,stats:h,affixes:d,weaponKind:s.kind,attackSpeedBase:s.speed,rangeBase:s.range,element:s.element||"none",desc:"weapon"===i?`${s.cat.charAt(0).toUpperCase()+s.cat.slice(1)} · ${s.speed.toFixed(2)} atk/s · ${s.range} reach`:"armor"===i?"Armor — worn on the body.":"Trinket — a small, stubborn advantage.",value:Math.round((45*s.tier+30*a)*n.mult*(1+.05*(e.level||1))),stackable:!1}}rollRarity(e=0,t=!1){const s=1+this.player.s.luck/220,i=g.map(i=>{let a=i.weight;return a*="mythical"===i.id?(1+.5*e)*s*(t?2.4:1):"divine"===i.id?(1+.8*e)*s*(t?3.2:1):"legendary"===i.id?(1+.3*e)*s*(t?1.8:1):"epic"===i.id?(1+.15*e)*s:s,a});let a=i.reduce((e,t)=>e+t,0),r=this.rng()*a;for(let e=0;e<g.length;e++)if(r-=i[e],r<=0)return g[e].id;return"common"}equipItem(e){const t=this.player;if(!["weapon","armor","trinket"].includes(e.kind))return;const s=e.kind,i=t.equipment[s];i?(t.inventory.push(i),t.inventory=t.inventory.filter(t=>t!==e)):t.inventory=t.inventory.filter(t=>t!==e),t.equipment[s]=e,t.recalc(),this.ui.refreshInventory(),this.ui.refreshHUD(),this.audio.sfx("equip")}unequipItem(e){const t=this.player,s=t.equipment[e];s&&(t.inventory.length>=48?this.ui.toast("Pack is full.","bad"):(t.inventory.push(s),t.equipment[e]=null,t.recalc(),this.ui.refreshInventory(),this.audio.sfx("equip")))}usePotion(e){const t=this.player,s=e.effect||{};if(s.heal){const e=t.hp;t.hp=Math.min(t.s.hp,t.hp+t.s.hp*s.heal),this.floatText("+"+Math.round(t.hp-e),t.x,t.y-30,"#8fe08f")}s.mana&&(t.mana=Math.min(t.s.mana,t.mana+t.s.mana*s.mana),this.floatText("+"+Math.round(t.s.mana*s.mana),t.x,t.y-22,"#8fb8ff")),s.buff&&(t.buffs.push({name:e.name,t:s.duration||15,maxT:s.duration||15,mods:s.buff}),t.recalc()),this.audio.sfx("drink"),this.addParticleExplosion(t.x,t.y,e.color||"#8fe08f",16),t.consumeItem(e.baseId,1),this.ui.refreshHUD(),this.ui.refreshInventory()}collectItem(e){if("material"===e.kind&&"fragment"===e.baseId&&(this.player.fragments=this.player.countItem("fragment")+(e.count||1)),!this.player.addItem(e))return;this.audio.sfx("pickup");const t=e.color||"#d8b45a";this.ui.toast(`${e.icon||"◈"} ${e.name}${e.count>1?" ×"+e.count:""}`,"divine"===e.rarity?"good":"loot"),this.floatText(e.name,this.player.x,this.player.y-30,t),"fragment"===e.baseId&&this.ui.toast(`Fragments of Eternity: ${this.player.countItem("fragment")} / 5`,"good"),this.checkCollectQuests(e),this.ui.refreshInventory()}availableQuests(){return k.filter(e=>("side"===e.type||"faction"===e.type)&&!this.questState[e.id]&&(!e.requireRep||(this.rep[e.faction]||0)>=e.requireRep)).slice(0,5)}startQuest(e){if(this.questState[e])return;const t=k.find(t=>t.id===e);t&&(this.questState[e]={state:"active",progress:t.objectives.map(e=>"collect"===e.type?this.player.countItem(e.itemId):0)},this.ui.toast("New quest — "+t.name,"good"),this.ui.refreshQuestTracker())}progressKill(t){const s=this.world.regionAt(t.x/e,t.y/e);for(const[e,i]of Object.entries(this.questState)){if("active"!==i.state)continue;const a=k.find(t=>t.id===e);if(!a)continue;let r=!1;a.objectives.forEach((e,a)=>{"kill"===e.type&&(i.progress[a]>=e.count||void 0!==e.biome&&s!==e.biome||e.faction&&t.faction!==e.faction||(i.progress[a]++,r=!0))}),r&&this.checkQuestCompletion(e)}}checkCollectQuests(e){for(const[e,t]of Object.entries(this.questState)){if("active"!==t.state)continue;const s=k.find(t=>t.id===e);if(!s)continue;let i=!1;s.objectives.forEach((e,s)=>{if("collect"!==e.type)return;const a=Math.min(e.count,this.player.countItem(e.itemId));a!==t.progress[s]&&(t.progress[s]=a,i=!0)}),i&&this.checkQuestCompletion(e)}}checkQuestCompletion(e){const t=k.find(t=>t.id===e),s=this.questState[e];t&&s&&"active"===s.state&&(t.objectives.every((e,t)=>s.progress[t]>=(e.count??1))?(s.state="done",this.grantQuestRewards(t),this.ui.questComplete(t),t.next&&this.timers.push({t:2.2,fn:()=>this.startQuest(t.next)}),this.ui.refreshQuestTracker()):this.ui.refreshQuestTracker())}grantQuestRewards(e){const t=e.rewards;if(t.xp&&this.player.addXp(t.xp),t.gold&&(this.player.gold+=t.gold),t.items)for(const e of t.items){const t=this.makeItem({tier:e.item.tier,rarity:e.item.rarity,level:this.player.level});this.player.addItem(t),this.ui.toast("Reward — "+t.name,"loot")}if(t.fragment&&(this.player.addItem(this.makeItem({material:"fragment",count:t.fragment})),this.ui.toast("Reward — Fragment of Eternity","good")),t.rep)for(const[e,s]of Object.entries(t.rep))this.changeRep(e,s,!1);t.unlockImmortal&&this.unlockImmortal(),this.audio.sfx("quest"),this.ui.refreshInventory()}unlockImmortal(){this.meta.unlockedImmortal||(this.meta.unlockedImmortal=!0,this.saveMeta(),this.ui.banner("THE IMMORTAL AWAKENS","A secret class is now available"),this.ui.toast("Secret class unlocked: THE IMMORTAL. Begin a new game to walk as a god.","good"),this.audio.sfx("levelup"))}changeRep(e,t,s){if(!(e in this.rep))return;const i=this.rep[e];if(this.rep[e]=O(i+t,-100,100),s){const s=c.find(t=>t.id===e);if(s)for(const e of s.rivals)this.rep[e]=O(this.rep[e]-.35*t,-100,100);this.villageRep=O(this.villageRep+.4,-100,100),Math.floor(i/20)!==Math.floor(this.rep[e]/20)&&this.ui.refreshFactions()}else this.ui.refreshFactions()}repLabel(e){return e<=-60?"Hated":e<-10?"Hostile":e<25?"Neutral":e<60?"Friendly":"Honored"}isFactionFriendly(e){return(this.rep[e]||0)>=25}factionOfBiome(e){const t=i[e].enemyTable[0][0],s=n.find(e=>e.id===t);return s?s.faction:null}updateEvents(e){if(this.activeEvent)return this.eventTime-=e,void(this.eventTime<=0&&(this.ui.toast(this.activeEvent.name+" has ended.","good"),this.ui.worldEvent(null),this.activeEvent=null,this.enemies=this.enemies.filter(e=>!e.eventSpawn),this.respawnGuards()));this.eventTimer-=e,this.eventTimer>0||(this.eventTimer=j(this.rng,85,130),this.triggerWorldEvent())}triggerWorldEvent(){const e=this.timeOfDay>.62||this.timeOfDay<.08,t=i[this.currentBiome].tier,s=w.filter(s=>s.minTier<=t+1&&(!s.nightOnly||e));if(!s.length)return;let a=s.reduce((e,t)=>e+t.weight,0),r=this.rng()*a,n=s[0];for(const e of s)if(r-=e.weight,r<=0){n=e;break}this.activeEvent=n,this.eventTime=n.duration,this.ui.banner(n.name,n.desc),this.ui.worldEvent(`${n.name} — ${Math.ceil(this.eventTime)}s`),this.audio.sfx("event"),this.spawnEventForces(n.id)}spawnEventForces(e){const t=this.world.village,s="demon_invasion"===e||"skeleton_army"===e||"dragon_attack"===e,i=s?t.cx:this.player.x,a=s?t.cy:this.player.y,r=(e,t,r,n)=>{for(let o=0;o<t;o++){const t=j(this.rng,0,2*Math.PI),o=s?j(this.rng,200,380):j(this.rng,300,520),h=this.spawnEnemyNear(n??this.currentBiome,i+Math.cos(t)*o,a+Math.sin(t)*o,r,e);h.eventSpawn=!0,h.life=this.eventTime+4}};switch(e){case"demon_invasion":r("demon_warrior",4,"advanced",4),r("hellhound",3,"common",4),r("fire_mage",2,"advanced",4);break;case"skeleton_army":r("skeleton",5,"common",5),r("skeleton_archer",3,"advanced",5),r("death_knight",1,"elite",5);break;case"dragon_attack":r("young_dragon",1,"elite",6),r("wyvern",3,"advanced",6);break;case"bandit_ambush":r("dark_assassin",3,"advanced"),r("shadow_archer",3,"common");break;case"corrupted_outbreak":r("poisonous_plant",4,"common",1),r("corrupted_druid",2,"advanced",1),r("swamp_monster",1,"elite",1);break;case"void_portal":this.zones.push({x:this.player.x+200,y:this.player.y,r:70,life:this.eventTime,color:"#c48bff",kind:"portal",spawn:"void_warrior",tick:0}),r("void_warrior",3,"advanced",7),r("corrupted_mage",2,"advanced",7);break;case"patrol":{const e=A(this.rng,["demon_legion","undead_army","dragon_dominion","dark_kingdom"]);r("demon_legion"===e?"demon_knight":"undead_army"===e?"death_knight":"dragon_dominion"===e?"dragon_knight":"cursed_knight",1,"elite");for(let t=0;t<4;t++)r("demon_legion"===e?"demon_warrior":"undead_army"===e?"skeleton":"dragon_dominion"===e?"wyvern":"evil_soldier",1,"advanced");break}case"night_invasion":r("zombie",5,"common"),r("ghost",3,"advanced"),r("vampire",1,"elite")}this.cameraShake(6,.4)}updateInteract(){const t=this.player;let s=null,i=90;for(const e of this.npcs){const a=$(t.x,t.y,e.x,e.y);a<i&&(i=a,s=e)}let a=1e9;if(this.world.sanctum){const r=(this.world.sanctum.door.x+.5)*e,n=(this.world.sanctum.door.y+.5)*e;a=$(t.x,t.y,r,n),a<110&&a<i&&(s={id:"sanctum",name:"Sealed Sanctum",role:this.world.sanctum.unlocked?"Open":"Requires 5 Fragments",emoji:"🚪",x:r,y:n,dialog:"sanctum"},i=a)}this.interactTarget=s,this.ui.prompt(s?"Press F — "+s.name:null)}interact(){const e=this.interactTarget;e&&("sanctum"!==e.id?"board"===e.dialog?this.ui.openDialogue(e):"healer"===e.dialog?this.ui.healerDialog(e):"inn"===e.dialog?this.ui.innDialog(e):this.ui.openDialogue(e):this.world.sanctum.unlocked?this.ui.toast("The sanctum waits inside.","good"):this.player.countItem("fragment")>=5?(this.world.openSanctum(),this.ui.banner("THE SEAL BREAKS","Five fragments spent. Eternity answers."),this.addParticleExplosion(e.x,e.y,"#f0d060",80),this.player.consumeItem("fragment",5),this.changeRep("void_cult",-10,!1),this.audio.sfx("phase")):this.ui.toast(`The seal needs 5 Fragments of Eternity. You have ${this.player.countItem("fragment")}.`,"bad"))}getShopItems(e){const t=this.player,s=O(Math.ceil(t.level/6),1,5),i=[];if("general"===e){for(const e of f.filter(e=>e.tier<=Math.min(4,Math.ceil(t.level/5))))i.push({item:this.makeItem({potion:e.id}),price:e.price});for(let e=0;e<4;e++){const e=this.makeItem({tier:Math.max(1,s-1),rarity:"uncommon",level:t.level});i.push({item:e,price:Math.round(1.4*e.value)})}}else if("smith"===e){for(let e=0;e<3;e++){const a=this.makeItem({tier:s,rarity:2===e?"rare":"uncommon",level:t.level});i.push({item:a,price:Math.round(1.5*a.value)})}for(let e=0;e<2;e++){const e=this.makeItem({tier:s,rarity:"rare",level:t.level});"weapon"===e.kind&&(e.kind="armor"),i.push({item:e,price:Math.round(1.6*e.value)})}i.push({item:this.makeItem({material:"iron",count:3}),price:60})}else if("faction"===e){const e=c.filter(e=>this.isFactionFriendly(e.id));if(!e.length)return[];for(const a of e){const e=this.makeItem({tier:Math.min(5,s+1),rarity:"epic",level:t.level});e.name=`${a.name} ${e.name}`,e.faction=a.id,i.push({item:e,price:Math.round(1.7*e.value)}),i.push({item:this.makeItem({potion:"immortality"}),price:380})}}return i}buyItem(e){const t=this.player;return t.gold<e.price?(this.ui.toast("Not enough gold.","bad"),!1):(t.gold-=e.price,t.addItem(e.item),this.audio.sfx("coin"),this.ui.toast("Bought "+e.item.name,"good"),this.ui.refreshHUD(),this.ui.refreshInventory(),!0)}sellItem(e){const t=Math.max(1,Math.round(.4*(e.value||20)));this.player.inventory=this.player.inventory.filter(t=>t!==e),this.player.gold+=t,this.ui.toast(`Sold ${e.name} for ${t}g`,"good"),this.audio.sfx("coin"),this.ui.refreshHUD(),this.ui.refreshInventory()}isGodMode(){return this.admin.godMode||this.player&&"immortal"===this.player.classId}isOneShot(){return this.admin.oneShot||this.player&&"immortal"===this.player.classId}spawnRunes(){this.runes=[];const t=["heal","mana","power","haste","ward"];let s=0;for(let i=0;i<2;i++)for(let a=0;a<4;a++){const r=this.world.randomWalkableNear(this.rng,(50*a+25+.5)*e,(60*i+30+.5)*e,14);this.runes.push({x:r.x,y:r.y,kind:t[s%t.length],ready:!0,cd:0,t:s}),s++}const i=this.world.village,a=this.world.randomWalkableNear(this.rng,(i.x+8.5)*e,(i.y+9.5)*e,5);this.runes.push({x:a.x,y:a.y,kind:"power",ready:!0,cd:0,t:9})}updateRunes(e){const t=this.player;if(t)for(const s of this.runes)s.ready?(s.t=(s.t||0)+e,$(t.x,t.y,s.x,s.y)<36&&this.activateRune(s)):(s.cd-=e,s.cd<=0&&(s.ready=!0,this.addParticleExplosion(s.x,s.y,"#f0d890",10)))}activateRune(e){const t=this.player,s={heal:{name:"Font of Dawn",color:"#8fe08f",mods:{}},mana:{name:"Well of Stars",color:"#8fb8ff",mods:{manaRegen:4}},power:{name:"Rune of Fury",color:"#ff9a5a",mods:{atkPct:.35}},haste:{name:"Rune of Wind",color:"#a8e8d8",mods:{speedPct:.3,attackSpeed:25}},ward:{name:"Rune of Warding",color:"#ffe9a8",mods:{defPct:.45}}},i=s[e.kind]||s.heal;if("heal"===e.kind){const e=t.hp;t.hp=Math.min(t.s.hp,t.hp+.45*t.s.hp),this.floatText("+"+Math.round(t.hp-e),t.x,t.y-28,"#8fe08f")}else if("mana"===e.kind){const e=t.mana;t.mana=Math.min(t.s.mana,t.mana+.6*t.s.mana),this.floatText("+"+Math.round(t.mana-e),t.x,t.y-22,"#8fb8ff")}else t.buffs.push({name:i.name,t:18,maxT:18,mods:i.mods}),t.recalc();this.addParticleExplosion(e.x,e.y,i.color,34),this.floatText(i.name,t.x,t.y-34,i.color),this.audio.sfx("pickup"),this.ui.toast(`${i.name} — ${"heal"===e.kind?"wounds closed":"mana"===e.kind?"mana restored":"boon granted"}`,"good"),e.ready=!1,e.cd=45,this.save()}adminToggle(e){this.admin[e]=!this.admin[e];const t=this.admin[e];this.ui.toast(`${"godMode"===e?"God mode":"One-shot"} ${t?"enabled":"disabled"}`,t?"good":"bad"),this.ui.refreshHUD()}adminLevel(e=5){const t=this.player;t.level+=e,t.skillPoints+=e,t.statsDirty=!0,t.recalc(),t.hp=t.s.hp,t.mana=t.s.mana,this.ui.toast(`+${e} levels. You are now level ${t.level}.`,"good"),this.ui.levelUpDirty(),this.ui.refreshHUD()}adminGold(e=5e3){this.player.gold+=e,this.ui.toast(`+${e} gold.`,"good"),this.ui.refreshHUD()}adminHeal(){const e=this.player;e.hp=e.s.hp,e.mana=e.s.mana,e.buffs=e.buffs.filter(e=>!e.negative),e.dead=!1,e.recalc(),this.ui.toast("Fully restored.","good"),this.ui.refreshHUD()}adminDivine(){const e=this.makeItem({tier:5,rarity:"divine",level:Math.max(1,this.player.level)});this.player.addItem(e),this.ui.toast("Granted: "+e.name,"good"),this.ui.refreshInventory()}adminUnlock(){this.meta.unlockedImmortal?this.ui.toast("The Immortal is already unsealed.","bad"):this.unlockImmortal()}adminClear(){for(const e of this.enemies)e.isBoss||(e.dead=!0);this.enemies=this.enemies.filter(e=>!e.dead),this.projectiles=[],this.ui.toast("Hostiles cleared.","good")}adminSpawnBoss(){const e=["skeleton_king","inferno","malachar","vorthax","azrael","nexus"];this.adminBossIdx=((this.adminBossIdx||0)+1)%e.length;const t=new R(this,e[this.adminBossIdx],this.player.x+150,this.player.y,this.currentBiome);this.enemies.push(t),this.ui.toast(`Summoned ${t.data.name}.`,"bad"),this.audio.sfx("boss")}adminTeleport(t){const s=this.world.randomWalkableNear(this.rng,(t%4*50+25.5)*e,(60*Math.floor(t/4)+30.5)*e,16);this.player.x=s.x,this.player.y=s.y,this.camera.x=s.x,this.camera.y=s.y,this.enemies=this.enemies.filter(e=>e.isBoss),this.ui.closePanels();const i=this.world.biomeAtPx(s.x,s.y);this.ui.toast(`Travelled to ${i?i.name:"the realms"}.`,"good")}addParticleExplosion(e,t,s,i=12){for(let a=0;a<i;a++){const i=j(this.rng,0,2*Math.PI),a=j(this.rng,20,180);this.particles.push({x:e,y:t,vx:Math.cos(i)*a,vy:Math.sin(i)*a,life:j(this.rng,.25,.7),maxLife:.7,color:s,size:j(this.rng,1.6,3.6),grav:0})}}floatText(e,t,s,i="#f2e6c8",a=!1){this.floatTexts.push({text:"number"==typeof e?""+Math.round(e):e,x:t+j(this.rng,-6,6),y:s,life:.85,maxLife:.85,color:i,crit:a})}addAfterimage(e,t,s){this.afterimages.push({x:e,y:t,color:s,life:.24,maxLife:.24})}addTelegraph(e){this.telegraphs.push({t:0,...e})}cameraShake(e,t){this.camera.shake=Math.max(this.camera.shake,e),this.camera.shakeT=Math.max(this.camera.shakeT,t)}playerLevelTier(){return O(Math.ceil(this.player.level/6),1,5)}save(){if(this.player&&this.world)try{const e=this.player,t={v:1,seed:this.seed,classId:e.classId,player:{level:e.level,xp:e.xp,skillPoints:e.skillPoints,learned:e.learned,hp:e.hp,mana:e.mana,gold:e.gold,x:e.x,y:e.y,inventory:e.inventory,equipment:e.equipment,buffs:[],fragments:e.fragments,kills:e.kills,bossKills:e.bossKills,playTime:e.playTime,reviveTimer:e.reviveTimer||0},questState:this.questState,rep:this.rep,villageRep:this.villageRep,bossRecords:Object.fromEntries(Object.entries(this.bossRecords).map(([e,t])=>[e,{defeated:t.defeated,respawn:t.respawn}])),time:this.time,timeOfDay:this.timeOfDay,sanctum:!!this.world.sanctum&&this.world.sanctum.unlocked};localStorage.setItem(M,JSON.stringify(t)),this.lastSave=Date.now()}catch(e){}}hasSave(){try{return!!localStorage.getItem(M)}catch{return!1}}load(){try{const t=localStorage.getItem(M);if(!t)return!1;const s=JSON.parse(t);if(!s||!s.classId)return!1;this.rng=B(s.seed),this.world=new S(s.seed),this.seed=s.seed,this.player=new E(this,s.classId),this.enemies=[],this.projectiles=[],this.pickups=[],this.particles=[],this.floatTexts=[],this.telegraphs=[],this.beams=[],this.zones=[],this.timers=[],this.allies=[],this.afterimages=[];const i=this.player,a=s.player;i.level=a.level,i.xp=a.xp,i.skillPoints=a.skillPoints||0,i.learned=a.learned||[],i.gold=a.gold||0,i.x=a.x,i.y=a.y,i.inventory=a.inventory||[],i.equipment={weapon:null,armor:null,trinket:null,...a.equipment||{}},i.fragments=a.fragments||0,i.kills=a.kills||0,i.bossKills=a.bossKills||0,i.playTime=a.playTime||0,i.reviveTimer=a.reviveTimer||0,i.recalc(),i.hp=Math.min(a.hp||i.s.hp,i.s.hp),i.mana=Math.min(a.mana||i.s.mana,i.s.mana),this.questState=s.questState||{},this.rep={...this.rep,...s.rep||{}},this.villageRep=s.villageRep||0,this.bossRecords=s.bossRecords||{};for(const[e,t]of Object.entries(this.bossRecords))t.alive=!1;this.time=s.time||0,this.timeOfDay=s.timeOfDay||.22,this.camera.x=i.x,this.camera.y=i.y,s.sanctum&&this.world.openSanctum(),this.npcs=this.world.npcs.map(e=>({...e})),this.respawnGuards(),this.currentBiome=this.world.regionAt(i.x/e,i.y/e),this.enemies=[];for(let e=0;e<20;e++)this.spawnAmbientEnemy(!0);return this.ui.refreshHUD(),this.ui.refreshInventory(),this.ui.refreshQuestTracker(),this.ui.refreshFactions(),this.ui.toast("The realms remember you.","good"),!0}catch(e){return!1}}loadMeta(){try{const e=localStorage.getItem(I);return e?JSON.parse(e):{unlockedImmortal:!1,bestLevel:1,deaths:0}}catch{return{unlockedImmortal:!1,bestLevel:1,deaths:0}}}saveMeta(){try{this.meta.bestLevel=Math.max(this.meta.bestLevel||1,this.player?this.player.level:1),localStorage.setItem(I,JSON.stringify(this.meta))}catch{}}deleteSave(){try{localStorage.removeItem(M)}catch{}}dayLabel(){const e=this.timeOfDay;return e<.08?"☾ Deep Night":e<.2?"☀ Dawn":e<.62?"☀ Day":e<.72?"☀ Dusk":"☾ Night"}isNight(){return this.timeOfDay>.62||this.timeOfDay<.08}targetInfo(){const e=this.player;let t=null,s=260;for(const i of this.enemies){const a=$(e.x,e.y,i.x,i.y);a<s&&(s=a,t=i)}return t}}
+import {
+  TILE, T, TILEDEF, BIOMES, CLASSES, ABILITIES, ENEMY_TYPES, RANKS, RANK_BY_ID,
+  BOSSES, RARE_SPAWNS, FACTIONS, WEAPON_BASES, ARMOR_BASES, TRINKET_BASES, POTIONS,
+  MATERIALS, RARITIES, RARITY_BY_ID, AFFIXES, QUESTS, WORLD_EVENTS, ELEMENT_COLORS,
+  SAVE_KEY, META_KEY, SKILL_NODES,
+} from './data.js';
+import { World } from './world.js';
+import { Player, Enemy, Boss, Projectile, Pickup, Ally } from './entities.js';
+import {
+  mulberry32, clamp, rand, randInt, chance, pick, dist, angleTo, uid, fmt,
+} from './utils.js';
+
+const CLASS_MAP = Object.fromEntries(CLASSES.map((c) => [c.id, c]));
+const BOSS_MAP = Object.fromEntries(BOSSES.map((b) => [b.id, b]));
+const PROJECTILE_STYLES = {
+  arrow: { color: '#d8c890', speed: 520, dmg: 0.9, size: 5 },
+  bone_arrow: { color: '#e0dcc0', speed: 500, dmg: 0.9, size: 5 },
+  venom: { color: '#9be36a', speed: 430, dmg: 0.8, size: 6, status: 'poison' },
+  spirit: { color: '#a8d8ff', speed: 360, dmg: 1.0, size: 8, homing: 0.5 },
+  soul_bolt: { color: '#c48bff', speed: 420, dmg: 1.1, size: 8, homing: 0.3 },
+  shadow_arrow: { color: '#8a6ad0', speed: 540, dmg: 1.0, size: 5 },
+  dark_orb: { color: '#8a4a9a', speed: 380, dmg: 1.15, size: 9 },
+  spore: { color: '#9be36a', speed: 340, dmg: 0.8, size: 7, status: 'poison' },
+  thorn: { color: '#9be36a', speed: 500, dmg: 1.0, size: 5 },
+  flame_arrow: { color: '#ff9a4a', speed: 560, dmg: 1.0, size: 6 },
+  fireball: { color: '#ff8a3a', speed: 380, dmg: 1.25, size: 10 },
+  shadow_orb: { color: '#b06a9a', speed: 400, dmg: 1.1, size: 8 },
+  void_bolt: { color: '#b79bff', speed: 460, dmg: 1.2, size: 8 },
+  arrow_player: { color: '#e8e0b0', speed: 900, dmg: 1, size: 5 },
+};
+
+export class Game {
+  constructor(ui, audio) {
+    this.ui = ui;
+    this.audio = audio;
+    this.rng = mulberry32((Date.now() ^ 0x9e3779b9) >>> 0);
+    this.world = null;
+    this.player = null;
+    this.enemies = [];
+    this.projectiles = [];
+    this.pickups = [];
+    this.particles = [];
+    this.floatTexts = [];
+    this.telegraphs = [];
+    this.beams = [];
+    this.zones = [];
+    this.timers = [];
+    this.afterimages = [];
+    this.allies = [];
+    this.npcs = [];
+    this.camera = { x: 0, y: 0, shake: 0, shakeT: 0, zoom: 2 };
+    this.time = 0;
+    this.dayLength = 360;
+    this.timeOfDay = 0.22;
+    this.eventTimer = 70;
+    this.activeEvent = null;
+    this.eventTime = 0;
+    this.rep = {};
+    for (const f of FACTIONS) this.rep[f.id] = 0;
+    this.villageRep = 0;
+    this.questState = {};
+    this.bossRecords = {};
+    this.saint = 0;
+    this.spawnTimer = 0;
+    this.autosaveTimer = 0;
+    this.paused = false;
+    this.nearby = null;
+    this.interactTarget = null;
+    this.meta = this.loadMeta();
+    this.currentBiome = 0;
+    this.lastSave = 0;
+    this.rareSpawned = 0;
+    this.tipsShown = {};
+    this.admin = { godMode: false, oneShot: false };
+    this.runes = [];
+  }
+
+  newGame(classId, seedString) {
+    const seed = this.hashSeed(seedString);
+    this.rng = mulberry32(seed);
+    this.world = new World(seed);
+    this.seed = seed;
+    this.player = new Player(this, classId);
+    this.time = 0;
+    this.timeOfDay = 0.22;
+    this.enemies = [];
+    this.projectiles = [];
+    this.pickups = [];
+    this.particles = [];
+    this.floatTexts = [];
+    this.telegraphs = [];
+    this.beams = [];
+    this.zones = [];
+    this.timers = [];
+    this.allies = [];
+    this.afterimages = [];
+    this.admin = { godMode: false, oneShot: false };
+    this.runes = [];
+    this.questState = {};
+    this.bossRecords = {};
+    this.eventTimer = 80;
+    this.activeEvent = null;
+    this.eventTime = 0;
+    this.spawnTimer = 0;
+    this.autosaveTimer = 0;
+    this.rep = {};
+    for (const f of FACTIONS) this.rep[f.id] = 0;
+    this.villageRep = 0;
+    this.currentBiome = 0;
+    this.camera.x = this.player.x;
+    this.camera.y = this.player.y;
+
+    this.npcs = this.world.npcs.map((n) => ({ ...n }));
+    this.respawnGuards();
+    this.spawnRunes();
+
+    for (let i = 0; i < 26; i++) this.spawnAmbientEnemy(true);
+    for (let i = 0; i < 6; i++) {
+      const e = this.spawnEnemyNear(0, this.world.village.cx + 520, this.world.village.cy, 'common');
+      e.aggro = false;
+    }
+
+    this.startQuest('main1');
+    this.startQuest('side_forge');
+    this.ui.toast('You wake beneath the eclipse. The realms are waiting.', 'good');
+    this.ui.refreshFactions();
+    this.ui.refreshQuestTracker();
+    this.ui.refreshHUD();
+    this.ui.refreshInventory();
+    this.save();
+  }
+
+  hashSeed(str) {
+    if (!str || !String(str).trim()) return (Date.now() ^ 0x5f3759df) >>> 0;
+    let h = 2166136261;
+    const s = String(str);
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  respawnGuards() {
+    this.allies = this.allies.filter((a) => a.kind === 'summon' && !a.dead);
+    const v = this.world.village;
+    const spots = [
+      { x: (v.x + 1.5) * TILE, y: (v.y + 1.5) * TILE },
+      { x: (v.x + v.w - 1.5) * TILE, y: (v.y + 1.5) * TILE },
+      { x: (v.x + 6.5) * TILE, y: (v.y + v.h - 1.5) * TILE },
+      { x: (v.x + 11.5) * TILE, y: (v.y + 6.5) * TILE },
+    ];
+    for (const s of spots) {
+      this.allies.push(new Ally(this, {
+        kind: 'guard', name: 'Village Guard', x: s.x, y: s.y, hp: 260,
+        atk: 16 + this.player.level * 1.5, color: '#9aa0a8', emoji: '💂',
+      }));
+    }
+  }
+
+  update(dt, input) {
+    if (!this.world || !this.player) return;
+    if (this.paused) return;
+    this.time += dt;
+    this.timeOfDay = (this.timeOfDay + dt / this.dayLength) % 1;
+    this.updateCamera(dt);
+    this.updateRunes(dt);
+
+    for (let i = this.timers.length - 1; i >= 0; i--) {
+      const t = this.timers[i];
+      t.t -= dt;
+      if (t.t <= 0) { t.fn(); this.timers.splice(i, 1); }
+    }
+    for (let i = this.telegraphs.length - 1; i >= 0; i--) {
+      const t = this.telegraphs[i];
+      t.t += dt;
+      if (t.t >= t.delay) {
+        if (t.onTrigger) t.onTrigger();
+        this.telegraphs.splice(i, 1);
+      }
+    }
+    for (let i = this.beams.length - 1; i >= 0; i--) {
+      this.beams[i].life -= dt;
+      if (this.beams[i].life <= 0) this.beams.splice(i, 1);
+    }
+    for (let i = this.zones.length - 1; i >= 0; i--) {
+      const z = this.zones[i];
+      z.life -= dt;
+      z.tick = (z.tick || 0) + dt;
+      if (z.life <= 0) { this.zones.splice(i, 1); continue; }
+      if (z.tick >= 0.4) {
+        z.tick = 0;
+        if (z.heal && dist(this.player.x, this.player.y, z.x, z.y) < z.r) {
+          this.player.hp = Math.min(this.player.s.hp, this.player.hp + this.player.s.hp * z.heal * 0.4);
+        }
+        if (z.dmg) {
+          for (const e of this.enemies) {
+            if (!e.dead && dist(e.x, e.y, z.x, z.y) < z.r) this.damageEnemy(e, z.dmg, { element: 'holy' });
+          }
+        }
+        if (z.spawn) {
+          this.summonMinion(z.spawn, z.x + rand(this.rng, -30, 30), z.y + rand(this.rng, -30, 30), null, 0.6);
+        }
+      }
+    }
+
+    if (this.player.dead) {
+      this.updateParticles(dt);
+      return;
+    }
+
+    this.player.update(dt, input);
+    this.currentBiome = this.world.regionAt(this.player.x / TILE, this.player.y / TILE);
+
+    for (const e of this.enemies) e.update(dt);
+    for (const a of this.allies) a.update(dt);
+    for (const p of this.projectiles) p.update(dt);
+    for (const p of this.pickups) p.update(dt);
+
+    this.updateSpawning(dt);
+    this.updateBosses(dt);
+    this.updateEvents(dt);
+    this.updateParticles(dt);
+    this.updateInteract();
+
+    this.enemies = this.enemies.filter((e) => !e.dead);
+    const px = this.player.x, py = this.player.y;
+    this.enemies = this.enemies.filter((e) => e.isBoss || e.eventSpawn || dist(e.x, e.y, px, py) < 1800);
+    this.allies = this.allies.filter((a) => !a.dead);
+    this.projectiles = this.projectiles.filter((p) => !p.dead);
+    this.pickups = this.pickups.filter((p) => !p.dead);
+
+    this.ui.updateHUD();
+
+    this.autosaveTimer += dt;
+    if (this.autosaveTimer > 25) { this.autosaveTimer = 0; this.save(); }
+  }
+
+  updateCamera(dt) {
+    const p = this.player;
+    const targetX = p.x;
+    const targetY = p.y;
+    const k = 1 - Math.pow(0.0001, dt);
+    this.camera.x += (targetX - this.camera.x) * k;
+    this.camera.y += (targetY - this.camera.y) * k;
+    if (this.camera.shakeT > 0) {
+      this.camera.shakeT -= dt;
+      this.camera.sx = rand(this.rng, -1, 1) * this.camera.shake;
+      this.camera.sy = rand(this.rng, -1, 1) * this.camera.shake;
+    } else { this.camera.sx = 0; this.camera.sy = 0; }
+  }
+
+  updateParticles(dt) {
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const q = this.particles[i];
+      q.life -= dt;
+      q.x += q.vx * dt;
+      q.y += q.vy * dt;
+      q.vy += (q.grav || 0) * dt;
+      q.vx *= 0.97;
+      if (q.life <= 0) this.particles.splice(i, 1);
+    }
+    for (let i = this.floatTexts.length - 1; i >= 0; i--) {
+      const f = this.floatTexts[i];
+      f.life -= dt;
+      f.y -= 34 * dt;
+      if (f.life <= 0) this.floatTexts.splice(i, 1);
+    }
+    for (let i = this.afterimages.length - 1; i >= 0; i--) {
+      const a = this.afterimages[i];
+      a.life -= dt;
+      if (a.life <= 0) this.afterimages.splice(i, 1);
+    }
+  }
+
+  updateSpawning(dt) {
+    this.spawnTimer -= dt;
+    if (this.spawnTimer > 0) return;
+    this.spawnTimer = 0.42;
+    const cap = 44 + Math.min(22, Math.floor(this.player.level / 2));
+    if (this.enemies.length >= cap) return;
+    if (this.world.isVillage(this.player.x, this.player.y)) return;
+    this.spawnAmbientEnemy(false);
+  }
+
+  spawnAmbientEnemy(initial) {
+    const p = this.player;
+    const biome = this.currentBiome;
+    const b = BIOMES[biome];
+    const table = b.enemyTable;
+    let total = 0;
+    for (const [, w] of table) total += w;
+    let roll = this.rng() * total;
+    let typeId = table[0][0];
+    for (const [id, w] of table) { roll -= w; if (roll <= 0) { typeId = id; break; } }
+    const a = rand(this.rng, 0, Math.PI * 2);
+    const r = initial ? rand(this.rng, 200, 520) : rand(this.rng, 380, 640);
+    let x = p.x + Math.cos(a) * r;
+    let y = p.y + Math.sin(a) * r;
+    if (this.world.isSolidPx(x, y) || this.world.isVillage(x, y)) {
+      const w = this.world.randomWalkableNear(this.rng, x, y, 10);
+      x = w.x; y = w.y;
+    }
+    if (this.world.isVillage(x, y)) return;
+    if (this.world.regionAt(x / TILE, y / TILE) !== biome) return;
+    const rr = this.rng();
+    let rank = 'common';
+    if (rr > 0.93) rank = 'elite';
+    else if (rr > 0.72) rank = 'advanced';
+    const dungeon = this.world.isDungeon(Math.floor(x / TILE), Math.floor(y / TILE));
+    if (dungeon && this.rng() < 0.5) rank = this.rng() < 0.25 ? 'elite' : 'advanced';
+
+    const rareChance = 0.004 + this.player.s.luck * 0.00012;
+    if (this.rng() < rareChance) {
+      this.spawnRare(biome, x, y);
+      return;
+    }
+    const e = new Enemy(this, typeId, x, y, { rank, biome });
+    this.enemies.push(e);
+    if (this.world.isDungeon(Math.floor(x / TILE), Math.floor(y / TILE))) e.aggro = false;
+  }
+
+  spawnRare(biome, x, y) {
+    const candidates = RARE_SPAWNS.filter((r) => ENEMY_TYPES.find((t) => t.id === r.enemyId));
+    const rare = pick(this.rng, candidates);
+    const e = new Enemy(this, rare.enemyId, x, y, {
+      rank: rare.rank, biome, rare: true, rareData: rare, name: rare.name,
+    });
+    e.isRare = true;
+    e.rareData = rare;
+    e.scaleStats(this.player.level);
+    e.hp = e.maxHp;
+    e.color = rare.color;
+    e.xpValue = Math.round(e.xpValue * 2.2);
+    e.goldValue = Math.round(e.goldValue * 2.5);
+    this.enemies.push(e);
+    this.ui.toast(`A rare horror stirs: ${rare.name}!`, 'bad');
+    this.ui.banner(rare.name, 'Rare spawn');
+    this.audio.sfx('rare');
+    this.rareSpawned++;
+  }
+
+  spawnEnemyNear(biome, x, y, rank = 'common', typeId = null) {
+    const b = BIOMES[biome];
+    let id = typeId;
+    if (!id) {
+      const table = b.enemyTable;
+      let total = 0; for (const [, w] of table) total += w;
+      let roll = this.rng() * total;
+      for (const [tid, w] of table) { roll -= w; if (roll <= 0) { id = tid; break; } }
+    }
+    const spot = this.world.randomWalkableNear(this.rng, x, y, 7);
+    const e = new Enemy(this, id, spot.x, spot.y, { rank, biome });
+    e.aggro = true;
+    this.enemies.push(e);
+    return e;
+  }
+
+  updateBosses(dt) {
+    const p = this.player;
+    for (const [biomeId, spawn] of this.world.bossSpawns) {
+      const rec = this.bossRecords[spawn.bossId] || (this.bossRecords[spawn.bossId] = { defeated: false, respawn: 0, alive: false });
+      if (rec.respawn > 0) { rec.respawn -= dt; continue; }
+      if (rec.alive) continue;
+      if (dist(p.x, p.y, spawn.x, spawn.y) < 460) {
+        const boss = new Boss(this, spawn.bossId, spawn.x, spawn.y, biomeId);
+        this.enemies.push(boss);
+        rec.alive = true;
+        rec.entity = boss;
+      }
+    }
+    if (this.world.sanctum && this.world.sanctum.unlocked) {
+      const rec = this.bossRecords.eternal_guardian || (this.bossRecords.eternal_guardian = { defeated: false, respawn: 0, alive: false });
+      if (!rec.alive && rec.respawn <= 0 && !rec.defeated) {
+        if (dist(p.x, p.y, this.world.sanctum.guardian.x, this.world.sanctum.guardian.y) < 500) {
+          const boss = new Boss(this, 'eternal_guardian', this.world.sanctum.guardian.x, this.world.sanctum.guardian.y, 7);
+          this.enemies.push(boss);
+          rec.alive = true;
+          rec.entity = boss;
+        }
+      }
+      if (rec.respawn > 0) rec.respawn -= dt;
+    }
+  }
+
+  playerAttack() {
+    const p = this.player;
+    const w = p.equipment.weapon;
+    const kind = w ? w.weaponKind : 'melee';
+    const speed = (w ? w.attackSpeedBase : 2) * (1 + p.s.attackSpeed / 100);
+    p.attackCd = 1 / speed;
+    p.attackAnim = 1;
+    this.audio.sfx('swing');
+    const atkMult = 0.9 + (p.classId === 'archer' ? 0.04 : 0);
+    const base = p.s.atk * atkMult;
+    const element = w && w.element ? w.element : 'none';
+    if (kind === 'bow' || kind === 'staff') {
+      const a = p.aim;
+      const color = kind === 'staff'
+        ? (ELEMENT_COLORS[element] || '#c8b0ff')
+        : '#e8e0b0';
+      this.spawnPlayerProjectile(a, base, element, color, kind === 'staff');
+      p.mana = Math.max(0, p.mana - (kind === 'staff' ? 2 : 0));
+    } else {
+      const reach = (w ? w.rangeBase : 46) * (p.classId === 'spearman' ? 1.35 : 1);
+      const arc = kind === 'heavy' ? 0.95 : kind === 'dagger' ? 0.55 : 0.8;
+      this.slashEffect(p.x, p.y, p.aim, reach, element);
+      let hit = 0;
+      for (const e of this.enemies) {
+        if (e.dead) continue;
+        const d = dist(p.x, p.y, e.x, e.y);
+        if (d > reach + e.r) continue;
+        const a = angleTo(p.x, p.y, e.x, e.y);
+        let diff = Math.abs(((a - p.aim + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+        if (diff > arc) continue;
+        this.damageEnemy(e, base, {
+          element, crit: true, source: p, weaponKind: kind,
+          poison: w && element === 'poison' ? 4 : 0,
+          burn: w && element === 'fire' ? 3 : 0,
+        });
+        hit++;
+        if (hit > 8) break;
+      }
+      if (kind === 'heavy' && hit) this.cameraShake(5, 0.15);
+    }
+  }
+
+  spawnPlayerProjectile(angle, base, element, color, isStaff) {
+    const p = this.player;
+    const sp = 900 * (p.classId === 'archer' ? 1.15 : 1);
+    this.projectiles.push(new Projectile(this, {
+      x: p.x + Math.cos(angle) * 18, y: p.y + Math.sin(angle) * 18,
+      vx: Math.cos(angle) * sp, vy: Math.sin(angle) * sp,
+      damage: base, element, color, owner: 'player', srcPlayer: true,
+      radius: isStaff ? 9 : 5, size: isStaff ? 9 : 5, life: 1.1,
+      pierce: element === 'lightning' ? 1 : 0,
+    }));
+  }
+
+  slashEffect(x, y, angle, reach, element) {
+    const color = ELEMENT_COLORS[element] || '#f0ead8';
+    this.particles.push({
+      x, y, vx: 0, vy: 0, life: 0.16, maxLife: 0.16, color, size: 2,
+      arc: { angle, reach }, type: 'slash',
+    });
+    for (let i = 0; i < 4; i++) {
+      const a = angle + rand(this.rng, -0.5, 0.5);
+      this.particles.push({
+        x: x + Math.cos(a) * reach * 0.6, y: y + Math.sin(a) * reach * 0.6,
+        vx: Math.cos(a) * 120, vy: Math.sin(a) * 120,
+        life: 0.3, maxLife: 0.3, color, size: 2.5, grav: 0,
+      });
+    }
+  }
+
+  damageEnemy(e, amount, opts = {}) {
+    if (e.dead) return 0;
+    if (e.invuln > 0) return 0;
+    const p = this.player;
+    const oneShot = this.isOneShot();
+    if (oneShot) amount = (e.maxHp || e.hp || 1) * 4 + 9999;
+    let dmg = amount;
+    let crit = false;
+    const critChance = (opts.crit ? p.s.crit : 0) / 100;
+    if (chance(this.rng, critChance)) {
+      crit = true;
+      dmg *= 1.85;
+    }
+    const el = opts.element || 'none';
+    if (el === 'fire') dmg += p.s.fire;
+    else if (el === 'poison') dmg += p.s.poison;
+    else if (el === 'ice') dmg += p.s.ice;
+    if (p.classId === 'assassin' && !e.hasHitPlayer) dmg *= 1.5;
+    if (p.classId === 'skeleton') dmg *= 1.03;
+    dmg *= 100 / (100 + e.def);
+    dmg = Math.max(1, dmg);
+    e.hp -= dmg;
+    e.hitFlash = 0.14;
+    e.aggro = true;
+    e.hasHitPlayer = e.hasHitPlayer || false;
+    if (opts.poison) e.poison = { t: 5, dps: p.s.atk * 0.18, tick: 0, src: p };
+    if (opts.burn) e.burn = { t: 4, dps: p.s.atk * 0.22, tick: 0, src: p };
+    if (opts.freeze) { e.freezeTimer = Math.max(e.freezeTimer, opts.freeze); }
+    const ls = p.s.lifesteal + (p.classId === 'demon' ? 6 : 0);
+    if (ls > 0) p.hp = Math.min(p.s.hp, p.hp + dmg * (ls / 100));
+    this.floatText(oneShot ? '∞' : dmg, e.x, e.y - e.r - 8, crit ? '#ffd76a' : '#ff5a5a', crit);
+    if (crit) this.audio.sfx('crit'); else this.audio.sfx('hit');
+    this.addParticleExplosion(e.x, e.y, ELEMENT_COLORS[el] || '#e8dcc0', crit ? 8 : 4);
+    if (el === 'lightning' && opts.chain !== false) this.chainLightning(e, dmg * 0.55, 3);
+    if (e.hp <= 0) this.killEnemy(e);
+    return dmg;
+  }
+
+  chainLightning(from, dmg, jumps) {
+    const p = this.player;
+    const hit = new Set([from]);
+    let cur = from;
+    for (let j = 0; j < jumps; j++) {
+      let next = null, best = 175;
+      for (const e of this.enemies) {
+        if (e.dead || hit.has(e)) continue;
+        const d = dist(cur.x, cur.y, e.x, e.y);
+        if (d < best) { best = d; next = e; }
+      }
+      if (!next) break;
+      this.beams.push({ x1: cur.x, y1: cur.y, x2: next.x, y2: next.y, life: 0.16, color: '#e8e85a', width: 7, arc: true });
+      this.damageEnemy(next, dmg, { element: 'lightning', crit: true, source: p, chain: false });
+      hit.add(next);
+      cur = next;
+    }
+  }
+
+  damagePlayer(amount, opts = {}) {
+    const p = this.player;
+    if (!p || p.dead) return;
+    if (this.isGodMode()) {
+      p.hp = p.s.hp;
+      if (chance(this.rng, 0.25)) this.floatText('ETERNAL', p.x, p.y - 26, '#ffe9a8');
+      return;
+    }
+    if (p.iframe > 0 || p.s.invuln) return;
+    let dmg = amount;
+    const el = opts.element || 'physical';
+    dmg *= 100 / (100 + p.s.def);
+    if (p.classId === 'soldier' && p.hp < p.s.hp * 0.5) dmg *= 0.88;
+    if (p.classId === 'immortal') dmg *= 0.8;
+    if (p.buffs.some((b) => b.name === 'Sanctuary')) dmg *= 0.6;
+    dmg = Math.max(1, dmg);
+    p.hp -= dmg;
+    p.hitFlash = 0.2;
+    p.iframe = 0.12;
+    if (opts.source && opts.source !== 'hazard') opts.source.hasHitPlayer = true;
+    if (opts.source && opts.source.isBoss) p.iframe = 0.2;
+    this.floatText(dmg, p.x, p.y - 24, '#ff8a8a', false);
+    this.audio.sfx('hurt');
+    this.cameraShake(4, 0.12);
+    if (p.hp <= 0) this.killPlayer();
+  }
+
+  killEnemy(e, silent = false) {
+    if (e.dead) return;
+    e.dead = true;
+    const p = this.player;
+    p.kills++;
+    this.addParticleExplosion(e.x, e.y, e.color || '#e8dcc0', e.isBoss ? 90 : 18);
+    this.audio.sfx(e.isBoss ? 'bossdie' : 'kill');
+    if (e.isBoss) p.bossKills++;
+
+    if (e.isBoss) {
+      const rec = this.bossRecords[e.bossId] || (this.bossRecords[e.bossId] = {});
+      rec.alive = false;
+      rec.defeated = true;
+      rec.respawn = e.bossId === 'eternal_guardian' ? 0 : 300;
+      this.ui.hideBoss();
+      this.cameraShake(20, 1);
+      this.ui.banner(e.data.name + ' FALLS', e.data.epithet);
+      this.onBossKilled(e);
+    }
+
+    if (!silent) this.dropLoot(e);
+
+    this.progressKill(e);
+
+    if (!e.isBoss) this.changeRep(e.faction, -1.1, true);
+    else this.changeRep(e.faction, -6, false);
+
+    p.addXp(e.xpValue);
+    this.ui.refreshHUD();
+  }
+
+  dropLoot(e) {
+    const p = this.player;
+    const luck = 1 + p.s.luck / 140 + (p.classId === 'skeleton' ? 0.3 : 0);
+    const gold = Math.max(1, Math.round(e.goldValue * rand(this.rng, 0.8, 1.3)));
+    this.pickups.push(new Pickup(this, e.x, e.y, null, gold));
+    if (e.isBoss) {
+      const data = e.data;
+      const items = 3;
+      for (let i = 0; i < items; i++) {
+        const rarity = this.rollRarity(2 + e.phase, true);
+        this.pickups.push(new Pickup(this, e.x + rand(this.rng, -40, 40), e.y + rand(this.rng, -40, 40),
+          this.makeItem({ tier: Math.min(5, 2 + Math.floor(this.player.level / 7)), rarity })));
+      }
+      if (data.id !== 'eternal_guardian') {
+        const frag = this.makeItem({ material: 'fragment', count: 1 });
+        this.pickups.push(new Pickup(this, e.x + 20, e.y - 10, frag));
+      }
+      this.pickups.push(new Pickup(this, e.x - 22, e.y + 12, this.makeItem({ potion: 'immortality' })));
+      return;
+    }
+    if (e.isRare) {
+      const rarity = this.rollRarity(6, true);
+      this.pickups.push(new Pickup(this, e.x + 14, e.y, this.makeItem({ tier: Math.min(5, 2 + Math.floor(p.level / 6)), rarity })));
+      this.pickups.push(new Pickup(this, e.x - 14, e.y, this.makeItem({ material: 'essence', count: 2 })));
+      return;
+    }
+    if (chance(this.rng, 0.35 * luck)) {
+      this.pickups.push(new Pickup(this, e.x, e.y, this.makeItem({ material: pick(this.rng, ['iron', 'bone', 'shadow', 'essence', 'ember']) })));
+    }
+    if (chance(this.rng, 0.22 * luck)) {
+      this.pickups.push(new Pickup(this, e.x + 8, e.y + 8, this.makeItem({ potion: pick(this.rng, ['health', 'health', 'mana', 'strength', 'defense']) })));
+    }
+    const gearChance = (0.09 + (e.rank.mult - 1) * 0.03) * luck;
+    if (chance(this.rng, gearChance)) {
+      const tier = clamp(BIOMES[e.biome].tier <= 2 ? 1 : BIOMES[e.biome].tier <= 4 ? 2 : 3, 1, 4);
+      this.pickups.push(new Pickup(this, e.x - 6, e.y + 6,
+        this.makeItem({ tier, rarity: this.rollRarity(e.rank.mult, false), level: p.level })));
+    }
+    if (e.isBoss) this.pickups.push(new Pickup(this, e.x, e.y, this.makeItem({ potion: 'health', count: 3 })));
+  }
+
+  onBossKilled(boss) {
+    const id = boss.bossId;
+    const def = boss.data;
+    for (const [qid, st] of Object.entries(this.questState)) {
+      if (st.state !== 'active') continue;
+      const quest = QUESTS.find((q) => q.id === qid);
+      if (!quest) continue;
+      quest.objectives.forEach((o, i) => {
+        if (o.type === 'boss' && o.bossId === id) st.progress[i] = 1;
+      });
+      this.checkQuestCompletion(qid);
+    }
+    if (id === 'eternal_guardian') {
+      this.ui.banner('THE THRONE IS OPEN', 'Immortality waits');
+    }
+    this.changeRep(def.faction, -8, false);
+  }
+
+  killPlayer() {
+    const p = this.player;
+    if (p.dead) return;
+    if (p.classId === 'immortal') {
+      if (!p.reviveTimer || p.reviveTimer <= 0) {
+        p.reviveTimer = 300;
+        p.hp = p.s.hp * 0.5;
+        p.iframe = 2;
+        this.ui.banner('RESURRECTION', 'Eternity is not finished with you');
+        this.addParticleExplosion(p.x, p.y, '#ffe9a8', 80);
+        this.audio.sfx('levelup');
+        return;
+      }
+    }
+    p.dead = true;
+    p.hp = 0;
+    this.audio.sfx('death');
+    this.projectiles = [];
+    this.telegraphs = [];
+    const lost = Math.floor(p.gold * 0.1);
+    p.gold -= lost;
+    this.ui.showDeath(lost);
+    this.meta.deaths = (this.meta.deaths || 0) + 1;
+    this.saveMeta();
+  }
+
+  revivePlayer() {
+    const p = this.player;
+    p.dead = false;
+    p.hp = Math.round(p.s.hp * 0.6);
+    p.mana = Math.round(p.s.mana * 0.6);
+    const s = this.world.playerStart();
+    p.x = s.x;
+    p.y = s.y;
+    p.iframe = 3;
+    this.enemies = this.enemies.filter((e) => e.isBoss ? true : dist(e.x, e.y, p.x, p.y) > 900);
+    this.ui.closePanels();
+    this.ui.refreshHUD();
+  }
+
+  useAbility(index) {
+    const p = this.player;
+    const ab = p.abilities[index];
+    if (!ab) return;
+    if (p.mana < ab.cost) { this.ui.toast('Not enough mana.', 'bad'); return; }
+    if (p.cooldowns[index] > 0) { this.ui.toast('On cooldown.', 'bad'); return; }
+    p.mana -= ab.cost;
+    p.cooldowns[index] = ab.cd * (p.classId === 'mage' ? 0.85 : 1);
+    this.audio.sfx('ability');
+    ab.cast(this, p);
+    this.ui.refreshHUD();
+  }
+
+  usePotion(item) {
+    const p = this.player;
+    const eff = item.effect;
+    if (!eff) return;
+    if (eff.heal) p.hp = Math.min(p.s.hp, p.hp + p.s.hp * eff.heal);
+    if (eff.mana) p.mana = Math.min(p.s.mana, p.mana + p.s.mana * eff.mana);
+    if (eff.buff) {
+      p.buffs.push({ name: item.name, t: eff.duration || 15, maxT: eff.duration || 15, mods: eff.buff });
+      p.recalc();
+    }
+    this.audio.sfx('drink');
+    this.addParticleExplosion(p.x, p.y, item.color || '#8fe08f', 16);
+    p.consumeItem(item.baseId, 1);
+    this.ui.refreshHUD();
+    this.ui.refreshInventory();
+  }
+
+  collectItem(item) {
+    if (item.kind === 'material' && item.baseId === 'fragment') {
+      this.player.fragments = this.player.countItem('fragment') + (item.count || 1);
+    }
+    const added = this.player.addItem(item);
+    if (!added) return;
+    this.audio.sfx('pickup');
+    const color = item.color || '#d8b45a';
+    this.ui.toast(`${item.icon || '◈'} ${item.name}${item.count > 1 ? ' ×' + item.count : ''}`, item.rarity === 'divine' ? 'good' : 'loot');
+    this.floatText(item.name, this.player.x, this.player.y - 30, color);
+    if (item.baseId === 'fragment') {
+      this.ui.toast(`Fragments of Eternity: ${this.player.countItem('fragment')} / 5`, 'good');
+    }
+    this.checkCollectQuests(item);
+    this.ui.refreshInventory();
+  }
+
+  availableQuests() {
+    return QUESTS.filter((q) => (q.type === 'side' || q.type === 'faction')
+      && !this.questState[q.id]
+      && (!q.requireRep || (this.rep[q.faction] || 0) >= q.requireRep)).slice(0, 5);
+  }
+
+  startQuest(id) {
+    if (this.questState[id]) return;
+    const quest = QUESTS.find((q) => q.id === id);
+    if (!quest) return;
+    this.questState[id] = {
+      state: 'active',
+      progress: quest.objectives.map((o) => (o.type === 'collect' ? this.player.countItem(o.itemId) : 0)),
+    };
+    this.ui.toast(`New quest — ${quest.name}`, 'good');
+    this.ui.refreshQuestTracker();
+  }
+
+  progressKill(enemy) {
+    const biome = this.world.regionAt(enemy.x / TILE, enemy.y / TILE);
+    for (const [qid, st] of Object.entries(this.questState)) {
+      if (st.state !== 'active') continue;
+      const quest = QUESTS.find((q) => q.id === qid);
+      if (!quest) continue;
+      let changed = false;
+      quest.objectives.forEach((o, i) => {
+        if (o.type !== 'kill') return;
+        if (st.progress[i] >= o.count) return;
+        if (o.biome !== undefined && biome !== o.biome) return;
+        if (o.faction && enemy.faction !== o.faction) return;
+        st.progress[i]++;
+        changed = true;
+      });
+      if (changed) this.checkQuestCompletion(qid);
+    }
+  }
+
+  checkCollectQuests(item) {
+    for (const [qid, st] of Object.entries(this.questState)) {
+      if (st.state !== 'active') continue;
+      const quest = QUESTS.find((q) => q.id === qid);
+      if (!quest) continue;
+      let changed = false;
+      quest.objectives.forEach((o, i) => {
+        if (o.type !== 'collect') return;
+        const c = Math.min(o.count, this.player.countItem(o.itemId));
+        if (c !== st.progress[i]) { st.progress[i] = c; changed = true; }
+      });
+      if (changed) this.checkQuestCompletion(qid);
+    }
+  }
+
+  checkQuestCompletion(id) {
+    const quest = QUESTS.find((q) => q.id === id);
+    const st = this.questState[id];
+    if (!quest || !st || st.state !== 'active') return;
+    const done = quest.objectives.every((o, i) => st.progress[i] >= (o.count ?? 1));
+    if (!done) { this.ui.refreshQuestTracker(); return; }
+    st.state = 'done';
+    this.grantQuestRewards(quest);
+    this.ui.questComplete(quest);
+    if (quest.next) {
+      this.timers.push({ t: 2.2, fn: () => this.startQuest(quest.next) });
+    }
+    this.ui.refreshQuestTracker();
+  }
+
+  grantQuestRewards(quest) {
+    const r = quest.rewards;
+    if (r.xp) this.player.addXp(r.xp);
+    if (r.gold) { this.player.gold += r.gold; }
+    if (r.items) {
+      for (const it of r.items) {
+        const item = this.makeItem({ tier: it.item.tier, rarity: it.item.rarity, level: this.player.level });
+        this.player.addItem(item);
+        this.ui.toast(`Reward — ${item.name}`, 'loot');
+      }
+    }
+    if (r.fragment) {
+      this.player.addItem(this.makeItem({ material: 'fragment', count: r.fragment }));
+      this.ui.toast('Reward — Fragment of Eternity', 'good');
+    }
+    if (r.rep) {
+      for (const [fac, amt] of Object.entries(r.rep)) this.changeRep(fac, amt, false);
+    }
+    if (r.unlockImmortal) this.unlockImmortal();
+    this.audio.sfx('quest');
+    this.ui.refreshInventory();
+  }
+
+  unlockImmortal() {
+    if (this.meta.unlockedImmortal) return;
+    this.meta.unlockedImmortal = true;
+    this.saveMeta();
+    this.ui.banner('THE IMMORTAL AWAKENS', 'A secret class is now available');
+    this.ui.toast('Secret class unlocked: THE IMMORTAL. Begin a new game to walk as a god.', 'good');
+    this.audio.sfx('levelup');
+  }
+
+  changeRep(factionId, amount, aggressive) {
+    if (!(factionId in this.rep)) return;
+    const before = this.rep[factionId];
+    this.rep[factionId] = clamp(before + amount, -100, 100);
+    if (aggressive) {
+      const fac = FACTIONS.find((f) => f.id === factionId);
+      if (fac) for (const r of fac.rivals) this.rep[r] = clamp(this.rep[r] - amount * 0.35, -100, 100);
+      this.villageRep = clamp(this.villageRep + 0.4, -100, 100);
+      const threshold = Math.floor(before / 20) !== Math.floor(this.rep[factionId] / 20);
+      if (threshold) this.ui.refreshFactions();
+    } else {
+      this.ui.refreshFactions();
+    }
+  }
+
+  repLabel(v) {
+    if (v <= -60) return 'Hated';
+    if (v < -10) return 'Hostile';
+    if (v < 25) return 'Neutral';
+    if (v < 60) return 'Friendly';
+    return 'Honored';
+  }
+
+  isFactionFriendly(factionId) {
+    return (this.rep[factionId] || 0) >= 25;
+  }
+
+  factionOfBiome(biomeId) {
+    const b = BIOMES[biomeId];
+    const first = b.enemyTable[0][0];
+    const t = ENEMY_TYPES.find((e) => e.id === first);
+    return t ? t.faction : null;
+  }
+
+  updateEvents(dt) {
+    if (this.activeEvent) {
+      this.eventTime -= dt;
+      if (this.eventTime <= 0) {
+        this.ui.toast(`${this.activeEvent.name} has ended.`, 'good');
+        this.ui.worldEvent(null);
+        this.activeEvent = null;
+        this.enemies = this.enemies.filter((e) => !e.eventSpawn);
+        this.respawnGuards();
+      }
+      return;
+    }
+    this.eventTimer -= dt;
+    if (this.eventTimer > 0) return;
+    this.eventTimer = rand(this.rng, 85, 130);
+    this.triggerWorldEvent();
+  }
+
+  triggerWorldEvent() {
+    const night = this.timeOfDay > 0.62 || this.timeOfDay < 0.08;
+    const tier = BIOMES[this.currentBiome].tier;
+    const pool = WORLD_EVENTS.filter((ev) => ev.minTier <= tier + 1 && (!ev.nightOnly || night));
+    if (!pool.length) return;
+    let total = pool.reduce((a, e) => a + e.weight, 0);
+    let roll = this.rng() * total;
+    let ev = pool[0];
+    for (const e of pool) { roll -= e.weight; if (roll <= 0) { ev = e; break; } }
+    this.activeEvent = ev;
+    this.eventTime = ev.duration;
+    this.ui.banner(ev.name, ev.desc);
+    this.ui.worldEvent(`${ev.name} — ${Math.ceil(this.eventTime)}s`);
+    this.audio.sfx('event');
+    this.spawnEventForces(ev.id);
+  }
+
+  spawnEventForces(id) {
+    const v = this.world.village;
+    const nearVillage = id === 'demon_invasion' || id === 'skeleton_army' || id === 'dragon_attack';
+    const cx = nearVillage ? v.cx : this.player.x;
+    const cy = nearVillage ? v.cy : this.player.y;
+    const spawn = (type, n, rank, biome) => {
+      for (let i = 0; i < n; i++) {
+        const a = rand(this.rng, 0, Math.PI * 2);
+        const r = nearVillage ? rand(this.rng, 200, 380) : rand(this.rng, 300, 520);
+        const e = this.spawnEnemyNear(biome ?? this.currentBiome, cx + Math.cos(a) * r, cy + Math.sin(a) * r, rank, type);
+        e.eventSpawn = true;
+        e.life = this.eventTime + 4;
+      }
+    };
+    switch (id) {
+      case 'demon_invasion': spawn('demon_warrior', 4, 'advanced', 4); spawn('hellhound', 3, 'common', 4); spawn('fire_mage', 2, 'advanced', 4); break;
+      case 'skeleton_army': spawn('skeleton', 5, 'common', 5); spawn('skeleton_archer', 3, 'advanced', 5); spawn('death_knight', 1, 'elite', 5); break;
+      case 'dragon_attack': spawn('young_dragon', 1, 'elite', 6); spawn('wyvern', 3, 'advanced', 6); break;
+      case 'bandit_ambush': spawn('dark_assassin', 3, 'advanced'); spawn('shadow_archer', 3, 'common'); break;
+      case 'corrupted_outbreak': spawn('poisonous_plant', 4, 'common', 1); spawn('corrupted_druid', 2, 'advanced', 1); spawn('swamp_monster', 1, 'elite', 1); break;
+      case 'void_portal': {
+        this.zones.push({ x: this.player.x + 200, y: this.player.y, r: 70, life: this.eventTime, color: '#c48bff', kind: 'portal', spawn: 'void_warrior', tick: 0 });
+        spawn('void_warrior', 3, 'advanced', 7);
+        spawn('corrupted_mage', 2, 'advanced', 7);
+        break;
+      }
+      case 'patrol': {
+        const facs = ['demon_legion', 'undead_army', 'dragon_dominion', 'dark_kingdom'];
+        const fac = pick(this.rng, facs);
+        const type = fac === 'demon_legion' ? 'demon_knight' : fac === 'undead_army' ? 'death_knight' : fac === 'dragon_dominion' ? 'dragon_knight' : 'cursed_knight';
+        spawn(type, 1, 'elite');
+        for (let i = 0; i < 4; i++) {
+          const t2 = fac === 'demon_legion' ? 'demon_warrior' : fac === 'undead_army' ? 'skeleton' : fac === 'dragon_dominion' ? 'wyvern' : 'evil_soldier';
+          spawn(t2, 1, 'advanced');
+        }
+        break;
+      }
+      case 'night_invasion': spawn('zombie', 5, 'common'); spawn('ghost', 3, 'advanced'); spawn('vampire', 1, 'elite'); break;
+    }
+    this.cameraShake(6, 0.4);
+  }
+
+  updateInteract() {
+    const p = this.player;
+    let best = null, bestD = 90;
+    for (const npc of this.npcs) {
+      const d = dist(p.x, p.y, npc.x, npc.y);
+      if (d < bestD) { bestD = d; best = npc; }
+    }
+    let doorDist = 1e9;
+    if (this.world.sanctum) {
+      const dx = (this.world.sanctum.door.x + 0.5) * TILE;
+      const dy = (this.world.sanctum.door.y + 0.5) * TILE;
+      doorDist = dist(p.x, p.y, dx, dy);
+      if (doorDist < 110 && doorDist < bestD) {
+        best = { id: 'sanctum', name: 'Sealed Sanctum', role: this.world.sanctum.unlocked ? 'Open' : 'Requires 5 Fragments', emoji: '🚪', x: dx, y: dy, dialog: 'sanctum' };
+        bestD = doorDist;
+      }
+    }
+    this.interactTarget = best;
+    if (best) this.ui.prompt(`Press F — ${best.name}`);
+    else this.ui.prompt(null);
+  }
+
+  interact() {
+    const t = this.interactTarget;
+    if (!t) return;
+    if (t.id === 'sanctum') {
+      if (this.world.sanctum.unlocked) {
+        this.ui.toast('The sanctum waits inside.', 'good');
+      } else if (this.player.countItem('fragment') >= 5) {
+        this.world.openSanctum();
+        this.ui.banner('THE SEAL BREAKS', 'Five fragments spent. Eternity answers.');
+        this.addParticleExplosion((t.x), (t.y), '#f0d060', 80);
+        this.player.consumeItem('fragment', 5);
+        this.changeRep('void_cult', -10, false);
+        this.audio.sfx('phase');
+      } else {
+        this.ui.toast(`The seal needs 5 Fragments of Eternity. You have ${this.player.countItem('fragment')}.`, 'bad');
+      }
+      return;
+    }
+    if (t.dialog === 'board') this.ui.openDialogue(t);
+    else if (t.dialog === 'healer') this.ui.healerDialog(t);
+    else if (t.dialog === 'inn') this.ui.innDialog(t);
+    else this.ui.openDialogue(t);
+  }
+
+  getShopItems(type) {
+    const p = this.player;
+    const tier = clamp(Math.ceil(p.level / 6), 1, 5);
+    const items = [];
+    if (type === 'general') {
+      for (const pot of POTIONS.filter((x) => x.tier <= Math.min(4, Math.ceil(p.level / 5)))) {
+        items.push({ item: this.makeItem({ potion: pot.id }), price: pot.price });
+      }
+      for (let i = 0; i < 4; i++) {
+        const it = this.makeItem({ tier: Math.max(1, tier - 1), rarity: 'uncommon', level: p.level });
+        items.push({ item: it, price: Math.round(it.value * 1.4) });
+      }
+    } else if (type === 'smith') {
+      for (let i = 0; i < 3; i++) {
+        const it = this.makeItem({ tier, rarity: i === 2 ? 'rare' : 'uncommon', level: p.level });
+        items.push({ item: it, price: Math.round(it.value * 1.5) });
+      }
+      for (let i = 0; i < 2; i++) {
+        const it = this.makeItem({ tier, rarity: 'rare', level: p.level });
+        if (it.kind === 'weapon') it.kind = 'armor';
+        items.push({ item: it, price: Math.round(it.value * 1.6) });
+      }
+      items.push({ item: this.makeItem({ material: 'iron', count: 3 }), price: 60 });
+    } else if (type === 'faction') {
+      const friendly = FACTIONS.filter((f) => this.isFactionFriendly(f.id));
+      if (!friendly.length) return [];
+      for (const f of friendly) {
+        const it = this.makeItem({ tier: Math.min(5, tier + 1), rarity: 'epic', level: p.level });
+        it.name = `${f.name} ${it.name}`;
+        it.faction = f.id;
+        items.push({ item: it, price: Math.round(it.value * 1.7) });
+        items.push({ item: this.makeItem({ potion: 'immortality' }), price: 380 });
+      }
+    }
+    return items;
+  }
+
+  buyItem(shopItem) {
+    const p = this.player;
+    if (p.gold < shopItem.price) { this.ui.toast('Not enough gold.', 'bad'); return false; }
+    p.gold -= shopItem.price;
+    p.addItem(shopItem.item);
+    this.audio.sfx('coin');
+    this.ui.toast(`Bought ${shopItem.item.name}`, 'good');
+    this.ui.refreshHUD();
+    this.ui.refreshInventory();
+    return true;
+  }
+
+  sellItem(item) {
+    const price = Math.max(1, Math.round((item.value || 20) * 0.4));
+    this.player.inventory = this.player.inventory.filter((i) => i !== item);
+    this.player.gold += price;
+    this.ui.toast(`Sold ${item.name} for ${price}g`, 'good');
+    this.audio.sfx('coin');
+    this.ui.refreshHUD();
+    this.ui.refreshInventory();
+  }
+
+  isGodMode() {
+    return this.admin.godMode || (this.player && this.player.classId === 'immortal');
+  }
+
+  isOneShot() {
+    return this.admin.oneShot || (this.player && this.player.classId === 'immortal');
+  }
+
+  spawnRunes() {
+    this.runes = [];
+    const kinds = ['heal', 'mana', 'power', 'haste', 'ward'];
+    let i = 0;
+    for (let ry = 0; ry < 2; ry++) {
+      for (let rx = 0; rx < 4; rx++) {
+        const tx = rx * 50 + 25, ty = ry * 60 + 30;
+        const spot = this.world.randomWalkableNear(this.rng, (tx + 0.5) * TILE, (ty + 0.5) * TILE, 14);
+        this.runes.push({ x: spot.x, y: spot.y, kind: kinds[i % kinds.length], ready: true, cd: 0, t: i });
+        i++;
+      }
+    }
+    const v = this.world.village;
+    const s = this.world.randomWalkableNear(this.rng, (v.x + 8.5) * TILE, (v.y + 9.5) * TILE, 5);
+    this.runes.push({ x: s.x, y: s.y, kind: 'power', ready: true, cd: 0, t: 9 });
+  }
+
+  updateRunes(dt) {
+    const p = this.player;
+    if (!p) return;
+    for (const r of this.runes) {
+      if (!r.ready) {
+        r.cd -= dt;
+        if (r.cd <= 0) { r.ready = true; this.addParticleExplosion(r.x, r.y, '#f0d890', 10); }
+        continue;
+      }
+      r.t = (r.t || 0) + dt;
+      if (dist(p.x, p.y, r.x, r.y) < 36) this.activateRune(r);
+    }
+  }
+
+  activateRune(r) {
+    const p = this.player;
+    const defs = {
+      heal: { name: 'Font of Dawn', color: '#8fe08f', mods: {} },
+      mana: { name: 'Well of Stars', color: '#8fb8ff', mods: { manaRegen: 4 } },
+      power: { name: 'Rune of Fury', color: '#ff9a5a', mods: { atkPct: 0.35 } },
+      haste: { name: 'Rune of Wind', color: '#a8e8d8', mods: { speedPct: 0.3, attackSpeed: 25 } },
+      ward: { name: 'Rune of Warding', color: '#ffe9a8', mods: { defPct: 0.45 } },
+    };
+    const d = defs[r.kind] || defs.heal;
+    if (r.kind === 'heal') {
+      const before = p.hp;
+      p.hp = Math.min(p.s.hp, p.hp + p.s.hp * 0.45);
+      this.floatText('+' + Math.round(p.hp - before), p.x, p.y - 28, '#8fe08f');
+    } else if (r.kind === 'mana') {
+      const before = p.mana;
+      p.mana = Math.min(p.s.mana, p.mana + p.s.mana * 0.6);
+      this.floatText('+' + Math.round(p.mana - before), p.x, p.y - 22, '#8fb8ff');
+    } else {
+      p.buffs.push({ name: d.name, t: 18, maxT: 18, mods: d.mods });
+      p.recalc();
+    }
+    this.addParticleExplosion(r.x, r.y, d.color, 34);
+    this.floatText(d.name, p.x, p.y - 34, d.color);
+    this.audio.sfx('pickup');
+    this.ui.toast(`${d.name} — ${r.kind === 'heal' ? 'wounds closed' : r.kind === 'mana' ? 'mana restored' : 'boon granted'}`, 'good');
+    r.ready = false;
+    r.cd = 45;
+    this.save();
+  }
+
+  adminToggle(key) {
+    this.admin[key] = !this.admin[key];
+    const on = this.admin[key];
+    this.ui.toast(`${key === 'godMode' ? 'God mode' : 'One-shot'} ${on ? 'enabled' : 'disabled'}`, on ? 'good' : 'bad');
+    this.ui.refreshHUD();
+  }
+
+  adminLevel(n = 5) {
+    const p = this.player;
+    p.level += n;
+    p.skillPoints += n;
+    p.statsDirty = true;
+    p.recalc();
+    p.hp = p.s.hp;
+    p.mana = p.s.mana;
+    this.ui.toast(`+${n} levels. You are now level ${p.level}.`, 'good');
+    this.ui.levelUpDirty();
+    this.ui.refreshHUD();
+  }
+
+  adminGold(n = 5000) {
+    this.player.gold += n;
+    this.ui.toast(`+${n} gold.`, 'good');
+    this.ui.refreshHUD();
+  }
+
+  adminHeal() {
+    const p = this.player;
+    p.hp = p.s.hp;
+    p.mana = p.s.mana;
+    p.buffs = p.buffs.filter((b) => !b.negative);
+    p.dead = false;
+    p.recalc();
+    this.ui.toast('Fully restored.', 'good');
+    this.ui.refreshHUD();
+  }
+
+  adminDivine() {
+    const it = this.makeItem({ tier: 5, rarity: 'divine', level: Math.max(1, this.player.level) });
+    this.player.addItem(it);
+    this.ui.toast(`Granted: ${it.name}`, 'good');
+    this.ui.refreshInventory();
+  }
+
+  adminUnlock() {
+    if (this.meta.unlockedImmortal) { this.ui.toast('The Immortal is already unsealed.', 'bad'); return; }
+    this.unlockImmortal();
+  }
+
+  adminClear() {
+    for (const e of this.enemies) if (!e.isBoss) e.dead = true;
+    this.enemies = this.enemies.filter((e) => !e.dead);
+    this.projectiles = [];
+    this.ui.toast('Hostiles cleared.', 'good');
+  }
+
+  adminSpawnBoss() {
+    const ids = ['skeleton_king', 'inferno', 'malachar', 'vorthax', 'azrael', 'nexus'];
+    this.adminBossIdx = ((this.adminBossIdx || 0) + 1) % ids.length;
+    const id = ids[this.adminBossIdx];
+    const boss = new Boss(this, id, this.player.x + 150, this.player.y, this.currentBiome);
+    this.enemies.push(boss);
+    this.ui.toast(`Summoned ${boss.data.name}.`, 'bad');
+    this.audio.sfx('boss');
+  }
+
+  adminTeleport(biome) {
+    const rx = biome % 4, ry = Math.floor(biome / 4);
+    const spot = this.world.randomWalkableNear(this.rng, (rx * 50 + 25.5) * TILE, (ry * 60 + 30.5) * TILE, 16);
+    this.player.x = spot.x;
+    this.player.y = spot.y;
+    this.camera.x = spot.x;
+    this.camera.y = spot.y;
+    this.enemies = this.enemies.filter((e) => e.isBoss);
+    this.ui.closePanels();
+    const b = this.world.biomeAtPx(spot.x, spot.y);
+    this.ui.toast(`Travelled to ${b ? b.name : 'the realms'}.`, 'good');
+  }
+
+  addParticleExplosion(x, y, color, n = 12) {
+    for (let i = 0; i < n; i++) {
+      const a = rand(this.rng, 0, Math.PI * 2);
+      const sp = rand(this.rng, 20, 180);
+      this.particles.push({
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        life: rand(this.rng, 0.25, 0.7), maxLife: 0.7, color, size: rand(this.rng, 1.6, 3.6),
+        grav: 0,
+      });
+    }
+  }
+
+  floatText(value, x, y, color = '#f2e6c8', crit = false) {
+    this.floatTexts.push({
+      text: typeof value === 'number' ? Math.round(value).toString() : value,
+      x: x + rand(this.rng, -6, 6), y, life: 0.85, maxLife: 0.85, color, crit,
+    });
+  }
+
+  addAfterimage(x, y, color) {
+    this.afterimages.push({ x, y, color, life: 0.24, maxLife: 0.24 });
+  }
+
+  addTelegraph(cfg) {
+    this.telegraphs.push({ t: 0, ...cfg });
+  }
+
+  cameraShake(mag, dur) {
+    this.camera.shake = Math.max(this.camera.shake, mag);
+    this.camera.shakeT = Math.max(this.camera.shakeT, dur);
+  }
+
+  playerLevelTier() { return clamp(Math.ceil(this.player.level / 6), 1, 5); }
+
+  save() {
+    if (!this.player || !this.world) return;
+    try {
+      const p = this.player;
+      const data = {
+        v: 1, seed: this.seed, classId: p.classId,
+        player: {
+          level: p.level, xp: p.xp, skillPoints: p.skillPoints, learned: p.learned,
+          hp: p.hp, mana: p.mana, gold: p.gold, x: p.x, y: p.y,
+          inventory: p.inventory, equipment: p.equipment, buffs: [],
+          fragments: p.fragments, kills: p.kills, bossKills: p.bossKills, playTime: p.playTime,
+          reviveTimer: p.reviveTimer || 0,
+        },
+        questState: this.questState,
+        rep: this.rep, villageRep: this.villageRep,
+        bossRecords: Object.fromEntries(Object.entries(this.bossRecords).map(([k, v]) => [k, { defeated: v.defeated, respawn: v.respawn }])),
+        time: this.time, timeOfDay: this.timeOfDay,
+        sanctum: this.world.sanctum ? this.world.sanctum.unlocked : false,
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+      this.lastSave = Date.now();
+    } catch (err) {
+      console.warn('Save failed', err);
+    }
+  }
+
+  hasSave() {
+    try { return !!localStorage.getItem(SAVE_KEY); } catch { return false; }
+  }
+
+  load() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return false;
+      const d = JSON.parse(raw);
+      if (!d || !d.classId) return false;
+      this.rng = mulberry32(d.seed);
+      this.world = new World(d.seed);
+      this.seed = d.seed;
+      this.player = new Player(this, d.classId);
+      this.enemies = [];
+      this.projectiles = [];
+      this.pickups = [];
+      this.particles = [];
+      this.floatTexts = [];
+      this.telegraphs = [];
+      this.beams = [];
+      this.zones = [];
+      this.timers = [];
+      this.allies = [];
+      this.afterimages = [];
+      const p = this.player, pd = d.player;
+      p.level = pd.level;
+      p.xp = pd.xp;
+      p.skillPoints = pd.skillPoints || 0;
+      p.learned = pd.learned || [];
+      p.gold = pd.gold || 0;
+      p.x = pd.x; p.y = pd.y;
+      p.inventory = pd.inventory || [];
+      p.equipment = { weapon: null, armor: null, trinket: null, ...(pd.equipment || {}) };
+      p.fragments = pd.fragments || 0;
+      p.kills = pd.kills || 0;
+      p.bossKills = pd.bossKills || 0;
+      p.playTime = pd.playTime || 0;
+      p.reviveTimer = pd.reviveTimer || 0;
+      p.recalc();
+      p.hp = Math.min(pd.hp || p.s.hp, p.s.hp);
+      p.mana = Math.min(pd.mana || p.s.mana, p.s.mana);
+      this.questState = d.questState || {};
+      this.rep = { ...this.rep, ...(d.rep || {}) };
+      this.villageRep = d.villageRep || 0;
+      this.bossRecords = d.bossRecords || {};
+      for (const [k, v] of Object.entries(this.bossRecords)) { v.alive = false; }
+      this.time = d.time || 0;
+      this.timeOfDay = d.timeOfDay || 0.22;
+      this.camera.x = p.x; this.camera.y = p.y;
+      if (d.sanctum) this.world.openSanctum();
+      this.npcs = this.world.npcs.map((n) => ({ ...n }));
+      this.respawnGuards();
+      this.currentBiome = this.world.regionAt(p.x / TILE, p.y / TILE);
+      this.enemies = [];
+      for (let i = 0; i < 20; i++) this.spawnAmbientEnemy(true);
+      this.ui.refreshHUD();
+      this.ui.refreshInventory();
+      this.ui.refreshQuestTracker();
+      this.ui.refreshFactions();
+      this.ui.toast('The realms remember you.', 'good');
+      return true;
+    } catch (err) {
+      console.warn('Load failed', err);
+      return false;
+    }
+  }
+
+  loadMeta() {
+    try {
+      const raw = localStorage.getItem(META_KEY);
+      return raw ? JSON.parse(raw) : { unlockedImmortal: false, bestLevel: 1, deaths: 0 };
+    } catch {
+      return { unlockedImmortal: false, bestLevel: 1, deaths: 0 };
+    }
+  }
+
+  saveMeta() {
+    try {
+      this.meta.bestLevel = Math.max(this.meta.bestLevel || 1, this.player ? this.player.level : 1);
+      localStorage.setItem(META_KEY, JSON.stringify(this.meta));
+    } catch { /* ignore */ }
+  }
+
+  deleteSave() {
+    try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ }
+  }
+
+  dayLabel() {
+    const t = this.timeOfDay;
+    if (t < 0.08) return '☾ Deep Night';
+    if (t < 0.2) return '☀ Dawn';
+    if (t < 0.62) return '☀ Day';
+    if (t < 0.72) return '☀ Dusk';
+    return '☾ Night';
+  }
+
+  isNight() {
+    return this.timeOfDay > 0.62 || this.timeOfDay < 0.08;
+  }
+
+  targetInfo() {
+    const p = this.player;
+    let best = null, bestD = 260;
+    for (const e of this.enemies) {
+      const d = dist(p.x, p.y, e.x, e.y);
+      if (d < bestD) { bestD = d; best = e; }
+    }
+    return best;
+  }
+}
