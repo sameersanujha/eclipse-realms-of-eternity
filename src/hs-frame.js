@@ -35,6 +35,7 @@ const CSS = `
 }
 
 #classSelect.hs .hs-info{overflow:visible}
+#classSelect.hs .hs-info .hs-scroll{max-height:100%; overflow:auto; overscroll-behavior:contain}
 #classSelect.hs .hs-info .hs-cap{
   position:absolute; left:50%; width:clamp(84px,7vw,120px); height:auto;
   transform:translateX(-50%); pointer-events:none; z-index:4;
