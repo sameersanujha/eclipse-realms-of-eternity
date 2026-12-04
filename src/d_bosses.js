@@ -1,4 +1,5 @@
-// ECLIPSE — Realms of Eternity: content module
+// ECLIPSE — Realms of Eternity: content module (split for reliable publishing)
+// ---------------- BOSSES ----------------
 export const BOSSES = [
   {
     id: 'skeleton_king', name: 'SKELETON KING', epithet: 'Crown of the Patient Dead', faction: 'undead_army',

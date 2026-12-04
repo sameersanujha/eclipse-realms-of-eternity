@@ -1,4 +1,5 @@
-// ECLIPSE — Realms of Eternity: content module
+// ECLIPSE — Realms of Eternity: content module (split for reliable publishing)
+// ---------------- BIOMES ----------------
 export const BIOMES = [
   {
     id: 0, name: 'Green Kingdom', tier: 1, col: 0, row: 0, color: '#4f8f3a', tint: 'rgba(20,48,20,.06)',
@@ -57,6 +58,8 @@ export const BIOMES = [
     dungeon: { name: 'Nexus Spire', w: 30, h: 22, ox: 10, oy: 19 },
   },
 ];
+
+// ---------------- FACTIONS ----------------
 export const FACTIONS = [
   { id: 'demon_legion', name: 'Demon Legion', color: '#d1452a', icon: '👹', desc: 'Fire-born legions who serve the Inferno and dream of a burning sky.', rivals: ['undead_army', 'dragon_dominion'] },
   { id: 'undead_army', name: 'Undead Army', color: '#b8b48e', icon: '💀', desc: 'The patient dead, bound to the Skeleton King\'s crown and his endless census.', rivals: ['demon_legion', 'beast_clan'] },

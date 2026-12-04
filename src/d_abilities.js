@@ -1,4 +1,6 @@
-// ECLIPSE — Realms of Eternity: content module
+// ECLIPSE — Realms of Eternity: content module (split for reliable publishing)
+// ---------------- ABILITIES ----------------
+// effect kinds executed by game.js
 export const ABILITIES = {
   // --- Mage
   firebolt: { name: 'Firebolt', key: 'Q', glyph: '🔥', desc: 'Hurl a bolt of fire that burns on impact.', cost: 14, cd: 1.1,
@@ -19,7 +21,7 @@ export const ABILITIES = {
   // --- Soldier
   shieldbash: { name: 'Shield Bash', key: 'Q', glyph: '🛡', desc: 'Charge forward, stunning all in your path.', cost: 10, cd: 3.4,
     effect: 'dash', dmg: 1.3, distance: 150, stun: 0.8, color: '#e8d08a' },
-  warcry: { name: 'War Cry', key: 'E', glyph: '📯', desc: 'Rally your blood: +30% attack and +20% armor for 8s.', cost: 18, cd: 13,
+  warcry: { name: 'War Cry', key: 'E', glyph: '📣', desc: 'Rally your blood: +30% attack and +20% armor for 8s.', cost: 18, cd: 13,
     effect: 'buff', buffs: { atkPct: 0.3, defPct: 0.2 }, duration: 8, color: '#e8c46a' },
   bladestorm: { name: 'Bladestorm', key: 'R', glyph: '⚔', desc: 'ULTIMATE — Become a wheel of steel and judgment.', cost: 80, cd: 26,
     effect: 'spin', dmg: 1.4, radius: 104, spins: 8, color: '#f0e0a0', ult: true },
@@ -37,7 +39,7 @@ export const ABILITIES = {
     effect: 'beam', element: 'dark', dmg: 2.2, length: 280, width: 16, lifesteal: 0.6, color: '#c48bff' },
   raisedead: { name: 'Raise Dead', key: 'E', glyph: '⚰', desc: 'Bind a fallen husk to your will.', cost: 28, cd: 14,
     effect: 'summon', summon: 'skeleton', count: 1, duration: 999, dmgMult: 0.8, color: '#a8c87a' },
-  armyofdead: { name: 'Army of the Dead', key: 'R', glyph: '🧿', desc: 'ULTIMATE — The grave opens and answers in numbers.', cost: 95, cd: 34,
+  armyofdead: { name: 'Army of the Dead', key: 'R', glyph: '🧙', desc: 'ULTIMATE — The grave opens and answers in numbers.', cost: 95, cd: 34,
     effect: 'summon', summon: 'skeleton', count: 4, duration: 22, dmgMult: 0.9, color: '#8ae0b0', ult: true },
 
   // --- Demon
@@ -113,5 +115,5 @@ export const ABILITIES = {
     effect: 'spin', element: 'none', dmg: 1.5, radius: 112, spins: 12, color: '#ffe0b0', ult: true },
 
   // --- generic classless
-  strike: { name: 'Strike', key: 'F', glyph: '✸', desc: 'A plain, honest blow.', cost: 0, cd: 1, effect: 'strike', dmg: 1, color: '#d8d4c0' },
+  strike: { name: 'Strike', key: 'F', glyph: '✻', desc: 'A plain, honest blow.', cost: 0, cd: 1, effect: 'strike', dmg: 1, color: '#d8d4c0' },
 };

@@ -1,4 +1,4 @@
-// ECLIPSE — Realms of Eternity: content module
+// ECLIPSE — Realms of Eternity: content module (split for reliable publishing)
 import { CLASSES_A } from './d_classes_a.js';
 import { CLASSES_B } from './d_classes_b.js';
 
