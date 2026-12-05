@@ -1,9 +1,9 @@
 // ECLIPSE — Realms of Eternity: content module (split for reliable publishing)
 export const TILE = 32;
-export const WORLD_W = 200;
-export const WORLD_H = 120;
-export const REGION_W = 50;
-export const REGION_H = 60;
+export const WORLD_W = 1100;
+export const WORLD_H = 660;
+export const REGION_W = 275;
+export const REGION_H = 330;
 export const SAVE_KEY = 'eclipse_save_v1';
 export const META_KEY = 'eclipse_meta_v1';
 

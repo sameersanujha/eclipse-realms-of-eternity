@@ -12,6 +12,7 @@ export class World {
     this.tiles = new Uint8Array(WORLD_W * WORLD_H);
     this.village = { ...VILLAGE, cx: (VILLAGE.x + VILLAGE.w / 2) * TILE, cy: (VILLAGE.y + VILLAGE.h / 2) * TILE };
     this.buildings = [];
+    this.outpost = null;
     this.dungeons = [];
     this.npcs = [];
     this.sanctum = null;
@@ -51,6 +52,13 @@ export class World {
     for (let ty = 0; ty < WORLD_H; ty++) {
       for (let tx = 0; tx < WORLD_W; tx++) {
         const region = this.regionAt(tx, ty);
+        // wide ocean channels between regions: reserved empty space for future maps
+        const lx = tx % REGION_W, ly = ty % REGION_H;
+        const GAP = 14;
+        if (lx < GAP || lx >= REGION_W - GAP || ly < GAP || ly >= REGION_H - GAP) {
+          this.tiles[this.idx(tx, ty)] = T.WATER;
+          continue;
+        }
         const n = fbm(tx * 0.055, ty * 0.055, s, 3);
         const n2 = fbm(tx * 0.16 + 40, ty * 0.16 + 40, s + 77, 2);
         let t = T.GRASS;
@@ -108,6 +116,13 @@ export class World {
             else if (n2 > 0.745) t = T.CRYSTAL;
             break;
         }
+        // ---- forests: dense wooded belts threaded by trails/clearings ----
+        if (t === T.GRASS || t === T.DARKGRASS || t === T.MOSS) {
+          const forest = fbm(tx * 0.075 + 7, ty * 0.075 + 31, s + 913, 3);
+          const trail = fbm(tx * 0.045 + 50, ty * 0.045 + 70, s + 77, 2);
+          if (forest > 0.66 && trail < 0.66) t = T.TREE;
+          else if (forest > 0.60 && hash2(tx, ty, s + 5) > 0.55) t = T.TREE;
+        }
         this.tiles[this.idx(tx, ty)] = t;
       }
     }
@@ -121,6 +136,7 @@ export class World {
 
     this.buildVillage();
     this.buildDungeons();
+    this.buildOutpost();
     this.buildSanctum();
     this.placeNpcs();
   }
@@ -183,6 +199,104 @@ export class World {
       const ty = v.y + randInt(this.rng, 0, v.h - 1);
       if (this.tileAt(tx, ty) === T.GRASS) this.setTile(tx, ty, T.MUSHROOM);
     }
+  }
+
+  // Find a good coastal clearing and raise the Outpost: a tribal/harbour camp
+  // assembled from the structure tileset (yurt, watchtower, tents, palisade,
+  // palms, boats, nets). Placement is scored for shoreline + openness.
+  buildOutpost() {
+    const v = this.village;
+    const vcx = v.x + v.w / 2, vcy = v.y + v.h / 2;
+    let best = null, bestScore = -1e9;
+    for (let ty = 8; ty < REGION_H - 10; ty += 2) {
+      for (let tx = 12; tx < REGION_W - 28; tx += 2) {
+        const t = this.tileAt(tx, ty);
+        if (t !== T.GRASS && t !== T.DARKGRASS && t !== T.MOSS && t !== T.SAND) continue;
+        let water = 0;
+        for (let d = 2; d <= 11; d++) {
+          if (this.tileAt(tx + d, ty) === T.WATER) water++;
+          if (this.tileAt(tx - d, ty) === T.WATER) water++;
+          if (this.tileAt(tx, ty + d) === T.WATER) water++;
+        }
+        if (water < 2) continue;
+        let blocked = 0, land = 0;
+        for (let dy = -2; dy < 18; dy += 2) {
+          for (let dx = -2; dx < 26; dx += 2) {
+            const q = this.tileAt(tx + dx, ty + dy);
+            if (q === T.TREE || q === T.PINE || q === T.ROCK || q === T.WALL) blocked++;
+            if (q !== T.WATER) land++;
+          }
+        }
+        if (land < 110) continue;
+        const distV = Math.hypot(tx - vcx, ty - vcy);
+        const score = water * 6 - blocked * 1.2 - distV * 0.45;
+        if (score > bestScore) { bestScore = score; best = { tx, ty }; }
+      }
+    }
+    if (!best) return;
+
+    const ox = best.tx - 3, oy = best.ty - 3;
+    const W = 24, H = 18;
+
+    // Flatten the clearing to beach sand (keeps open water untouched).
+    for (let dy = -1; dy <= H; dy++) {
+      for (let dx = -1; dx <= W; dx++) {
+        const x = ox + dx, y = oy + dy;
+        if (x < 2 || y < 2 || x >= WORLD_W - 2 || y >= WORLD_H - 2) continue;
+        const core = dx >= 0 && dx < W && dy >= 0 && dy < H;
+        if (this.tileAt(x, y) === T.WATER && !core) continue;
+        this.setTile(x, y, T.SAND);
+      }
+    }
+    // Packed-earth plaza and a short landward approach.
+    for (let dy = 5; dy <= 12; dy++) {
+      for (let dx = 7; dx <= 16; dx++) this.setTile(ox + dx, oy + dy, T.PATH);
+    }
+    for (let dx = 10; dx <= 13; dx++) {
+      this.setTile(ox + dx, oy + 13, T.PATH);
+      this.setTile(ox + dx, oy + 14, T.PATH);
+    }
+
+    // Fixed camp layout (tile offsets from the footprint origin).
+    const L = [
+      ['palisade', 1, 0.6], ['palisade', 3.6, 0.6], ['palisade', 6.2, 0.6],
+      ['net', 18.8, 0.2], ['rack', 21.0, 0.4],
+      ['tower', 8.4, 1.8],
+      ['yurt', 2.4, 3.2],
+      ['tentrow', 0.2, 6.0],
+      ['tent', 0.8, 7.2],
+      ['campfire', 7.4, 6.6],
+      ['chair', 10.2, 6.5],
+      ['fence', 14.3, 7.2], ['fence', 16.4, 7.2],
+      ['palm1', 0.1, 9.0], ['palm2', 18.4, 5.2], ['palm3', 20.3, 9.2],
+      ['palm4', 5.0, 10.0], ['palm1', 15.4, 10.4],
+    ];
+
+    // Put the boats on whichever side opens to water.
+    let sw = 0, se = 0, ss = 0, sn = 0;
+    for (let d = 1; d <= 8; d++) {
+      if (this.tileAt(ox - d, oy + 9) === T.WATER) sw++;
+      if (this.tileAt(ox + W + d, oy + 9) === T.WATER) se++;
+      if (this.tileAt(ox + 12, oy + H + d) === T.WATER) ss++;
+      if (this.tileAt(ox + 12, oy - d) === T.WATER) sn++;
+    }
+    const m = Math.max(sw, se, ss, sn);
+    let boats;
+    if (m === ss) boats = [['boat', ox + 15, oy + H], ['boat2', ox + 18, oy + H - 0.4]];
+    else if (m === sw) boats = [['boat', ox - 4, oy + 9], ['boat2', ox - 4, oy + 11]];
+    else if (m === se) boats = [['boat', ox + W + 0.5, oy + 9], ['boat2', ox + W + 0.2, oy + 11]];
+    else boats = [['boat', ox + 15, oy - 4], ['boat2', ox + 18, oy - 4]];
+
+    const sprites = [];
+    for (const [k, dx, dy] of L) {
+      sprites.push({ k, x: Math.round((ox + dx) * TILE), y: Math.round((oy + dy) * TILE) });
+    }
+    for (const [k, dx, dy] of boats) {
+      sprites.push({ k, x: Math.round(dx * TILE), y: Math.round(dy * TILE) });
+    }
+
+    this.outpost = { name: 'Outpost', x: ox, y: oy, w: W, h: H, sprites };
+    this.buildings.push({ name: 'Outpost', x: ox, y: oy, w: W, h: H, door: { x: ox + 11, y: oy + 14 } });
   }
 
   buildDungeons() {
