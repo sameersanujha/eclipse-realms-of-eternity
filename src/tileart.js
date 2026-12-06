@@ -39,25 +39,81 @@ caveImg.onload = () => { caveReady = true; };
 caveImg.onerror = () => { caveReady = false; };
 caveImg.src = CAVE_ATLAS;
 
-// props chosen per biome palette: [boulder, spike]
+// Props chosen per biome palette: [wall spike, floor boulder, rare specimen].
 const CAVE_PROP_FOR = [
-  ['boulder_grey', 'spike_crystal'],
-  ['boulder_grey', 'spike_dark'],
-  ['fossil', 'spike_dark'],
-  ['boulder_ice', 'spike_ice'],
-  ['boulder_lava', 'spike_lava'],
-  ['fossil2', 'spike_dark'],
-  ['crystal_rock', 'spike_crystal'],
-  ['crystal_rock', 'spike_crystal'],
+  ['spike_dark', 'boulder_grey', 'boulder_grey'],
+  ['spike_dark', 'boulder_grey', 'boulder_grey'],
+  ['spike_dark', 'boulder_grey', 'fossil'],
+  ['spike_dark', 'boulder_grey', 'fossil2'],
+  ['spike_lava', 'boulder_lava', 'fossil'],
+  ['spike_dark', 'boulder_grey', 'fossil2'],
+  ['spike_ice', 'boulder_ice', 'crystal_rock'],
+  ['spike_crystal', 'boulder_grey', 'crystal_rock'],
 ];
 
-// Re-skin every dungeon as a cave in its biome's rock palette, with stalagmites,
-// boulders and a cave mouth. Runs before the outpost overlay, drawn under actors.
+// Rotated/flipped copies of each 32px cave tile, built once after the atlas
+// decodes, so a palette does not repeat the exact same stamp every 2 tiles.
+let caveVariants = null;
+function buildCaveVariants() {
+  if (caveVariants) return caveVariants;
+  const out = new Array(CAVE_TILE_RECTS.length);
+  for (let i = 0; i < CAVE_TILE_RECTS.length; i++) {
+    const r = CAVE_TILE_RECTS[i];
+    const base = document.createElement('canvas');
+    base.width = base.height = TILE;
+    const g = base.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.drawImage(caveImg, r[0], r[1], r[2], r[3], 0, 0, TILE, TILE);
+    const variants = [base];
+    for (const [fx, fy] of [[1, 0], [0, 1], [1, 1]]) {
+      const c = document.createElement('canvas');
+      c.width = c.height = TILE;
+      const gc = c.getContext('2d');
+      gc.imageSmoothingEnabled = false;
+      gc.translate(fx ? TILE : 0, fy ? TILE : 0);
+      gc.scale(fx ? -1 : 1, fy ? -1 : 1);
+      gc.drawImage(base, 0, 0);
+      variants.push(c);
+    }
+    out[i] = variants;
+  }
+  caveVariants = out;
+  return out;
+}
+
+// Soft contact shadow, one canvas per direction, so cave floors sit under the
+// rock instead of meeting it with a hard seam.
+const caveShadows = {};
+function caveShadow(dir) {
+  if (caveShadows[dir]) return caveShadows[dir];
+  const c = document.createElement('canvas');
+  c.width = c.height = TILE;
+  const g = c.getContext('2d');
+  const depth = Math.max(5, TILE * 0.34);
+  let x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+  if (dir === 'top') y1 = depth;
+  else if (dir === 'bottom') { y0 = TILE; y1 = TILE - depth; }
+  else if (dir === 'left') x1 = depth;
+  else { x0 = TILE; x1 = TILE - depth; }
+  const grad = g.createLinearGradient(x0, y0, x1, y1);
+  grad.addColorStop(0, 'rgba(6,5,8,0.55)');
+  grad.addColorStop(1, 'rgba(6,5,8,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, TILE, TILE);
+  caveShadows[dir] = c;
+  return c;
+}
+
+// Re-skin every dungeon as a cave in its biome's rock palette: varied rock,
+// lit wall tops, contact shadows, stalagmites along the walls, boulders and the
+// odd fossil/crystal on the floor, plus the cave mouth at the entrance.
+// Runs before the outpost overlay, drawn under actors.
 function drawCaves(ctx, game, viewX, viewY, halfW, halfH) {
   if (!caveReady || !ctx || !game || !game.world) return;
   const world = game.world;
   const ds = world.dungeons;
   if (!ds || !ds.length) return;
+  const variants = buildCaveVariants();
   const vx0 = Math.floor(viewX / TILE) - 1, vx1 = Math.ceil((viewX + halfW * 2) / TILE) + 1;
   const vy0 = Math.floor(viewY / TILE) - 1, vy1 = Math.ceil((viewY + halfH * 2) / TILE) + 1;
   const smooth = ctx.imageSmoothingEnabled;
@@ -68,30 +124,68 @@ function drawCaves(ctx, game, viewX, viewY, halfW, halfH) {
     const y0 = Math.max(d.y, vy0), y1 = Math.min(d.y + d.h - 1, vy1);
     if (x0 > x1 || y0 > y1) continue;
     const props = CAVE_PROP_FOR[p] || CAVE_PROP_FOR[0];
+
+    // pass 1: rock, with a lit top edge on walls that face the cave floor
     for (let ty = y0; ty <= y1; ty++) {
       for (let tx = x0; tx <= x1; tx++) {
         const t = world.tileAt(tx, ty);
+        if (t !== T.WALL && t !== T.FLOOR) continue;
         const h = hash2(tx, ty, world.seed + 911);
-        let idx = -1;
-        if (t === T.WALL) idx = p * 4 + 2 + (h > 0.5 ? 1 : 0);
-        else if (t === T.FLOOR) idx = p * 4 + (h > 0.5 ? 1 : 0);
-        if (idx < 0) continue;
-        const r = CAVE_TILE_RECTS[idx];
-        ctx.drawImage(caveImg, r[0], r[1], r[2], r[3], tx * TILE, ty * TILE, TILE, TILE);
+        const idx = t === T.WALL
+          ? p * 4 + 2 + (h > 0.5 ? 1 : 0)
+          : p * 4 + (h > 0.5 ? 1 : 0);
+        const set = variants[idx];
+        const v = set[Math.floor(h * 997) & 3];
+        ctx.drawImage(v, tx * TILE, ty * TILE);
+        if (t === T.WALL && world.tileAt(tx, ty + 1) === T.FLOOR) {
+          ctx.fillStyle = 'rgba(255,246,222,0.10)';
+          ctx.fillRect(tx * TILE, ty * TILE, TILE, 5);
+          ctx.fillStyle = 'rgba(255,250,236,0.16)';
+          ctx.fillRect(tx * TILE, ty * TILE + 5, TILE, 1);
+        }
       }
     }
+
+    // pass 2: shadow where the floor meets rock
     for (let ty = y0; ty <= y1; ty++) {
       for (let tx = x0; tx <= x1; tx++) {
         if (world.tileAt(tx, ty) !== T.FLOOR) continue;
-        const h = hash2(tx, ty, world.seed + 733);
-        if (h > 0.085) continue;
-        const key = (h < 0.04) ? props[1] : props[0];
-        const r = CAVE_PROP_RECTS[key];
-        if (!r) continue;
-        ctx.drawImage(caveImg, r[0], r[1], r[2], r[3],
-          tx * TILE + TILE / 2 - r[2] / 2, ty * TILE + TILE - r[3] + 4, r[2], r[3]);
+        const px = tx * TILE, py = ty * TILE;
+        if (world.tileAt(tx, ty - 1) === T.WALL) ctx.drawImage(caveShadow('top'), px, py);
+        if (world.tileAt(tx, ty + 1) === T.WALL) ctx.drawImage(caveShadow('bottom'), px, py);
+        if (world.tileAt(tx - 1, ty) === T.WALL) ctx.drawImage(caveShadow('left'), px, py);
+        if (world.tileAt(tx + 1, ty) === T.WALL) ctx.drawImage(caveShadow('right'), px, py);
       }
     }
+
+    // pass 3: props. Stalagmites hug the rock, boulders sit in the open, and a
+    // rare specimen (fossil, crystal outcrop) breaks up the middle.
+    for (let ty = y0; ty <= y1; ty++) {
+      for (let tx = x0; tx <= x1; tx++) {
+        if (world.tileAt(tx, ty) !== T.FLOOR) continue;
+        const nearWall = world.tileAt(tx, ty - 1) === T.WALL || world.tileAt(tx, ty - 2) === T.WALL
+          || world.tileAt(tx - 1, ty) === T.WALL || world.tileAt(tx + 1, ty) === T.WALL;
+        const h = hash2(tx, ty, world.seed + 733);
+        let key = null, scale = 1;
+        if (nearWall && h < 0.15) { key = props[0]; scale = 0.55 + (h * 120) % 0.28; }
+        else if (h > 0.15 && h < 0.20) { key = props[1]; scale = 0.45 + (h * 400) % 0.2; }
+        else if (h > 0.988) { key = props[2]; scale = 0.5; }
+        if (!key) continue;
+        const r = CAVE_PROP_RECTS[key];
+        if (!r) continue;
+        const bw = r[2] * scale, bh = r[3] * scale;
+        const bx = tx * TILE + TILE / 2 - bw / 2;
+        const by = ty * TILE + TILE - bh + 3;
+        ctx.drawImage(caveImg, r[0], r[1], r[2], r[3], bx, by, bw, bh);
+        // a smaller companion picks up the silhouette of bigger clusters
+        if (key === props[0] && h < 0.05) {
+          const s2 = 0.42;
+          ctx.drawImage(caveImg, r[0], r[1], r[2], r[3],
+            bx + (h < 0.03 ? -bw * 0.45 : bw * 0.45), by + bh * 0.35, r[2] * s2, r[3] * s2);
+        }
+      }
+    }
+
     if (d.door) {
       const r = CAVE_PROP_RECTS.mouth;
       if (r) {
