@@ -1,0 +1,350 @@
+{
+ "mage": {
+  "w": 135,
+  "h": 225,
+  "row": 0,
+  "col": 0
+ },
+ "druid": {
+  "w": 141,
+  "h": 241,
+  "row": 0,
+  "col": 1
+ },
+ "soldier": {
+  "w": 157,
+  "h": 222,
+  "row": 0,
+  "col": 2
+ },
+ "skeleton": {
+  "w": 136,
+  "h": 220,
+  "row": 0,
+  "col": 3
+ },
+ "necromancer": {
+  "w": 125,
+  "h": 214,
+  "row": 0,
+  "col": 4
+ },
+ "demon": {
+  "w": 64,
+  "h": 209,
+  "row": 0,
+  "col": 5
+ },
+ "spearman": {
+  "w": 136,
+  "h": 238,
+  "row": 0,
+  "col": 6
+ },
+ "archer": {
+  "w": 153,
+  "h": 257,
+  "row": 0,
+  "col": 7
+ },
+ "healer": {
+  "w": 134,
+  "h": 210,
+  "row": 0,
+  "col": 8
+ },
+ "assassin": {
+  "w": 108,
+  "h": 209,
+  "row": 0,
+  "col": 9
+ },
+ "paladin": {
+  "w": 135,
+  "h": 207,
+  "row": 0,
+  "col": 10
+ },
+ "immortal": {
+  "w": 165,
+  "h": 256,
+  "row": 0,
+  "col": 11
+ },
+ "slime": {
+  "w": 81,
+  "h": 65,
+  "row": 1,
+  "col": 0
+ },
+ "goblin": {
+  "w": 84,
+  "h": 156,
+  "row": 1,
+  "col": 1
+ },
+ "wolf": {
+  "w": 111,
+  "h": 145,
+  "row": 1,
+  "col": 2
+ },
+ "spider": {
+  "w": 124,
+  "h": 131,
+  "row": 1,
+  "col": 3
+ },
+ "bandit": {
+  "w": 89,
+  "h": 125,
+  "row": 1,
+  "col": 4
+ },
+ "orc": {
+  "w": 117,
+  "h": 158,
+  "row": 1,
+  "col": 5
+ },
+ "zombie": {
+  "w": 103,
+  "h": 145,
+  "row": 1,
+  "col": 6
+ },
+ "skeleton_archer": {
+  "w": 144,
+  "h": 162,
+  "row": 1,
+  "col": 7
+ },
+ "ghost": {
+  "w": 100,
+  "h": 162,
+  "row": 1,
+  "col": 8
+ },
+ "vampire": {
+  "w": 115,
+  "h": 162,
+  "row": 1,
+  "col": 9
+ },
+ "werewolf": {
+  "w": 32,
+  "h": 80,
+  "row": 1,
+  "col": 10
+ },
+ "ogre": {
+  "w": 118,
+  "h": 157,
+  "row": 1,
+  "col": 11
+ },
+ "hellhound": {
+  "w": 110,
+  "h": 135,
+  "row": 1,
+  "col": 12
+ },
+ "demon_knight": {
+  "w": 109,
+  "h": 145,
+  "row": 1,
+  "col": 13
+ },
+ "fire_elemental": {
+  "w": 110,
+  "h": 167,
+  "row": 1,
+  "col": 14
+ },
+ "dark_assassin": {
+  "w": 119,
+  "h": 174,
+  "row": 2,
+  "col": 0
+ },
+ "wraith": {
+  "w": 214,
+  "h": 176,
+  "row": 2,
+  "col": 1
+ },
+ "cursed_knight": {
+  "w": 140,
+  "h": 176,
+  "row": 2,
+  "col": 2
+ },
+ "corrupted_druid": {
+  "w": 152,
+  "h": 176,
+  "row": 2,
+  "col": 3
+ },
+ "treant": {
+  "w": 115,
+  "h": 156,
+  "row": 2,
+  "col": 4
+ },
+ "void_warrior": {
+  "w": 177,
+  "h": 176,
+  "row": 2,
+  "col": 5
+ },
+ "void_horror": {
+  "w": 147,
+  "h": 176,
+  "row": 2,
+  "col": 6
+ },
+ "wyvern": {
+  "w": 148,
+  "h": 176,
+  "row": 2,
+  "col": 7
+ },
+ "dragon_knight": {
+  "w": 143,
+  "h": 166,
+  "row": 2,
+  "col": 8
+ },
+ "demon_lord": {
+  "w": 53,
+  "h": 139,
+  "row": 2,
+  "col": 9
+ },
+ "ancient_dragon": {
+  "w": 188,
+  "h": 176,
+  "row": 2,
+  "col": 10
+ },
+ "boss_skeleton_king": {
+  "w": 210,
+  "h": 248,
+  "row": 3,
+  "col": 0
+ },
+ "boss_inferno": {
+  "w": 272,
+  "h": 246,
+  "row": 3,
+  "col": 1
+ },
+ "boss_malachar": {
+  "w": 209,
+  "h": 247,
+  "row": 3,
+  "col": 2
+ },
+ "boss_vorthax": {
+  "w": 250,
+  "h": 248,
+  "row": 3,
+  "col": 3
+ },
+ "boss_azrael": {
+  "w": 283,
+  "h": 248,
+  "row": 3,
+  "col": 4
+ },
+ "boss_nexus": {
+  "w": 312,
+  "h": 248,
+  "row": 3,
+  "col": 5
+ },
+ "merchant": {
+  "w": 96,
+  "h": 174,
+  "row": 4,
+  "col": 0
+ },
+ "blacksmith": {
+  "w": 123,
+  "h": 157,
+  "row": 4,
+  "col": 1
+ },
+ "barmaid": {
+  "w": 126,
+  "h": 151,
+  "row": 4,
+  "col": 2
+ },
+ "wizard": {
+  "w": 112,
+  "h": 167,
+  "row": 4,
+  "col": 3
+ },
+ "healer_girl": {
+  "w": 41,
+  "h": 151,
+  "row": 4,
+  "col": 4
+ },
+ "elder": {
+  "w": 118,
+  "h": 151,
+  "row": 4,
+  "col": 5
+ },
+ "guard": {
+  "w": 115,
+  "h": 155,
+  "row": 4,
+  "col": 6
+ },
+ "princess": {
+  "w": 118,
+  "h": 175,
+  "row": 4,
+  "col": 7
+ },
+ "boy": {
+  "w": 165,
+  "h": 166,
+  "row": 4,
+  "col": 8
+ },
+ "girl": {
+  "w": 80,
+  "h": 172,
+  "row": 4,
+  "col": 9
+ },
+ "cook": {
+  "w": 98,
+  "h": 158,
+  "row": 4,
+  "col": 10
+ },
+ "farmer": {
+  "w": 112,
+  "h": 173,
+  "row": 4,
+  "col": 11
+ },
+ "nun": {
+  "w": 77,
+  "h": 150,
+  "row": 4,
+  "col": 12
+ },
+ "scholar": {
+  "w": 91,
+  "h": 154,
+  "row": 4,
+  "col": 13
+ }
+}
