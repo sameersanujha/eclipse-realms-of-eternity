@@ -263,7 +263,9 @@ export const CSS = `
 
 @media (max-width:1180px),(max-height:700px){
   #classSelect.hs{overflow:auto}
-  .hs-body{flex-direction:column-reverse; overflow:visible; align-items:stretch; gap:10px}
+  .hs-body{flex-direction:column; justify-content:flex-start; overflow:visible; align-items:stretch; gap:10px}
+  .hs-info{order:1}
+  .hs-showcase{order:2}
   .hs-showcase{max-width:none}
   .hs-stage{height:clamp(290px,42vh,420px)}
   .hs-info{width:100%; max-height:min(46vh,340px); align-self:stretch}
@@ -336,5 +338,37 @@ export const CSS = `
   #classSelect.hs .hs-card{width:clamp(120px,20vw,170px)}
   #classSelect.hs .hs-top{padding:6px 10px 0}
   #classSelect.hs .hs-logo{font-size:18px}
+}
+
+/* ---- responsive hardening: mobile / short screens ----
+   The details panel scrolls instead of spilling over the carousel, cards are
+   sized from the stage height (never taller than it), and the Claim row is a
+   sticky bar so it is always reachable. ---- */
+@media (max-width:1180px),(max-height:700px){
+  #classSelect.hs{height:100%; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; -webkit-overflow-scrolling:touch}
+  #classSelect.hs .hs-shell{min-height:100%; padding-bottom:104px}
+  #classSelect.hs .hs-body{flex-direction:column; justify-content:flex-start; overflow:visible; align-items:stretch; gap:10px; min-height:0}
+  #classSelect.hs .hs-showcase{flex:0 0 auto; overflow:visible; order:2}
+  #classSelect.hs .hs-stage{height:clamp(230px,34vh,330px)}
+  #classSelect.hs .hs-card{width:auto; height:clamp(215px,32vh,310px); max-width:44vw}
+  #classSelect.hs .hs-info{width:100%; order:1; max-height:min(40vh,320px); overflow-y:auto !important; -webkit-overflow-scrolling:touch}
+  #classSelect.hs .hs-info .hs-cap{display:none}
+  #classSelect.hs .hs-controls{position:sticky; bottom:0; z-index:40; flex-wrap:nowrap; gap:10px;
+    padding:10px 0 12px; background:linear-gradient(180deg, rgba(8,7,17,0), rgba(8,7,17,.94) 34%)}
+  #classSelect.hs .hs-claim{flex:1 1 auto; width:auto; min-width:0; padding:12px 14px}
+  #classSelect.hs .hs-controls .hs-arrow{flex:0 0 auto}
+}
+@media (max-width:640px){
+  #classSelect.hs .hs-stage{height:clamp(200px,30vh,280px)}
+  #classSelect.hs .hs-card{height:clamp(190px,28vh,260px); max-width:52vw}
+  #classSelect.hs .hs-info{max-height:36vh}
+}
+@media (max-height:520px) and (orientation:landscape){
+  #classSelect.hs .hs-shell{padding-bottom:84px}
+  #classSelect.hs .hs-top{padding-bottom:2px}
+  #classSelect.hs .hs-stage{height:clamp(140px,24vh,200px)}
+  #classSelect.hs .hs-card{height:clamp(120px,22vh,185px); max-width:38vw}
+  #classSelect.hs .hs-info{max-height:22vh; padding-top:8px}
+  #classSelect.hs .hs-idesc{display:none}
 }
 `;
