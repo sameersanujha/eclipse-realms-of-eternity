@@ -1,4 +1,5 @@
 import { Game } from './game.js';
+import './item_factory.js';
 import { UI } from './ui.js';
 import { Audio } from './audio.js';
 import { Renderer } from './render.js';
