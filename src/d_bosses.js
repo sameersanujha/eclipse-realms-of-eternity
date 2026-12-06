@@ -68,6 +68,61 @@ export const BOSSES = [
     ],
   },
   {
+    id: 'forest_guardian', name: 'THE CORRUPTED FOREST GUARDIAN', epithet: 'Keeper of the First Seal', faction: 'corrupted_nature',
+    biome: 1, hp: 760, atk: 19, def: 9, speed: 62, size: 1.9, color: '#7fbf6a',
+    palette: ['#3a5a2a', '#9be36a', '#c8f0a0'],
+    desc: 'It was the guardian of the Seal of Root and Rain. A year of eating the woods has made it agree with the woods.',
+    phases: [
+      { name: 'I — Rootbound', abilities: ['slam', 'volley'] },
+      { name: 'II — The Woods Answer', abilities: ['slam', 'summon', 'volley'] },
+      { name: 'III — Rain of Thorns', abilities: ['rain', 'summon', 'slam'] },
+    ],
+  },
+  {
+    id: 'varkon', name: 'GENERAL VARKON', epithet: 'The Order Never Received', faction: 'undead_army',
+    biome: 1, hp: 980, atk: 24, def: 13, speed: 54, size: 2.0, color: '#7f9a6a',
+    palette: ['#2a3a2a', '#8a9a7a', '#c0d0b0'],
+    desc: 'He was told to die and refused on a technicality. The marsh has been honouring the technicality ever since.',
+    phases: [
+      { name: 'I — Drowned Ranks', abilities: ['slam', 'summon'] },
+      { name: 'II — No Such Order', abilities: ['charge', 'volley', 'summon'] },
+      { name: 'III — The General Himself', abilities: ['beam', 'slam', 'charge', 'summon'] },
+    ],
+  },
+  {
+    id: 'solkar', name: 'SOLKAR THE ENDLESS', epithet: 'Keeper of the Golden Seal', faction: 'dark_kingdom',
+    biome: 2, hp: 1250, atk: 28, def: 16, speed: 58, size: 2.0, color: '#e0b050',
+    palette: ['#8a6a20', '#e0b050', '#fff0b0'],
+    desc: 'He made a crown that outlives kingdoms and has been negotiating the terms of his own surrender for nine hundred years.',
+    phases: [
+      { name: 'I — The Ledger', abilities: ['volley', 'slam'] },
+      { name: 'II — Golden Interest', abilities: ['beam', 'summon', 'volley'] },
+      { name: 'III — The Balance', abilities: ['rain', 'beam', 'summon', 'slam'] },
+    ],
+  },
+  {
+    id: 'glacius', name: 'GLACIUS', epithet: 'The Frozen Lie', faction: 'undead_army',
+    biome: 3, hp: 1450, atk: 32, def: 20, speed: 56, size: 2.1, color: '#a8d8ff',
+    palette: ['#2a4a6a', '#a8d8ff', '#e8f8ff'],
+    desc: 'He was asked to keep a prophecy safe and lied about where he put it. He has been guarding the lie ever since.',
+    phases: [
+      { name: 'I — White Silence', abilities: ['freeze', 'volley'] },
+      { name: 'II — The Garrison', abilities: ['summon', 'freeze', 'slam'] },
+      { name: 'III — The Lie Breaks', abilities: ['rain', 'beam', 'freeze', 'summon'] },
+    ],
+  },
+  {
+    id: 'azorath', name: 'AZGORATH', epithet: 'The Ember Tyrant', faction: 'demon_legion',
+    biome: 4, hp: 1650, atk: 38, def: 22, speed: 68, size: 2.2, color: '#ff7a3a',
+    palette: ['#5a1a10', '#ff7a3a', '#ffd0a0'],
+    desc: 'He was never corrupted. He was hired, and the payment is marked deferred, and he has never once asked what it buys.',
+    phases: [
+      { name: 'I — Contract I', abilities: ['slam', 'volley'] },
+      { name: 'II — Contract II', abilities: ['charge', 'rain', 'summon'] },
+      { name: 'III — Payment Deferred', abilities: ['rain', 'beam', 'summon', 'slam', 'charge'] },
+    ],
+  },
+  {
     id: 'eternal_guardian', name: 'THE ETERNAL GUARDIAN', epithet: 'Keeper of the Throne', faction: 'void_cult',
     biome: 7, hp: 6000, atk: 96, def: 66, speed: 84, size: 3.0, color: '#ffe9a8', hidden: true,
     palette: ['#f0e0a8', '#4a3a20', '#fff8e0'],
