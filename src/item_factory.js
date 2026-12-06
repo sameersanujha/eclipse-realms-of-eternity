@@ -1,6 +1,7 @@
 // Compatibility shim: entities.js calls game.makeItem() on run start, but the
 // published game.js can lag behind. Installs the factory only when missing, so
-// a newer game.js simply takes over.
+// a newer game.js simply takes over. Assignments are explicit because function
+// declarations inside a block are block-scoped in ES modules.
 import { Game } from './game.js';
 import {
   WEAPON_BASES, ARMOR_BASES, TRINKET_BASES, POTIONS, MATERIALS, RARITIES, RARITY_BY_ID, AFFIXES,
@@ -8,7 +9,8 @@ import {
 import { pick, uid, randInt } from './utils.js';
 
 if (!Game.prototype.makeItem) {
-function makeItem(opts = {}) {
+  Game.prototype.makeItem = function makeItem(opts = {}) {
+
   const rng = this.rng;
   if (opts.potion) {
     const base = POTIONS.find((p) => p.id === opts.potion) || POTIONS[0];
@@ -99,12 +101,12 @@ function makeItem(opts = {}) {
     stackable: false,
   };
   return item;
+  };
 }
-}
-
 
 if (!Game.prototype.rollRarity) {
-function rollRarity(bonus = 0, bossLoot = false) {
+  Game.prototype.rollRarity = function rollRarity(bonus = 0, bossLoot = false) {
+
   const luck = 1 + this.player.s.luck / 220;
   const weights = RARITIES.map((r) => {
     let w = r.weight;
@@ -122,5 +124,5 @@ function rollRarity(bonus = 0, bossLoot = false) {
     if (roll <= 0) return RARITIES[i].id;
   }
   return 'common';
-}
+  };
 }
