@@ -1,6 +1,7 @@
 import { Game } from './game.js';
 import './item_factory.js';
 import './monster_anim.js';
+import './story.js';
 import { UI } from './ui.js';
 import { Audio } from './audio.js';
 import { Renderer } from './render.js';
@@ -107,6 +108,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'c') ui.openPanel('hero');
   else if (k === 'j') ui.openPanel('journal');
   else if (k === 'm') ui.openPanel('map');
+  else if (k === 'n') window.ECLIPSE_STORY.openCodex(ui);
 });
 window.addEventListener('keyup', (e) => {
   input.keys.delete(e.key.toLowerCase());
