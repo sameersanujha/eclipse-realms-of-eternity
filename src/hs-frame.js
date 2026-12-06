@@ -34,7 +34,11 @@ const CSS = `
   #classSelect.hs .hs-card{width:clamp(190px,17vw,248px)}
 }
 
-#classSelect.hs .hs-info{overflow:visible}
+/* let the gem caps hang outside the panel only when there is room; on small /
+   short screens keep the panel scrollable so it cannot spill onto the cards */
+@media (min-width:1181px) and (min-height:701px){
+  #classSelect.hs .hs-info{overflow:visible}
+}
 #classSelect.hs .hs-info .hs-scroll{max-height:100%; overflow:auto; overscroll-behavior:contain}
 #classSelect.hs .hs-info .hs-cap{
   position:absolute; left:50%; width:clamp(84px,7vw,120px); height:auto;
