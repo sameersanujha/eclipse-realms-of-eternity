@@ -19,8 +19,8 @@ extends RefCounted
 
 ## Hard caps for ratio statistics, applied after all layers.
 const RATIO_CAPS: Dictionary = {
-	"crit": 75.0,
-	"crit_dmg": 350.0,
+	"crit": 75.0,        # percent
+	"crit_dmg": 350.0,   # percent
 	"acc": 200.0,
 	"eva": 60.0,
 	"res": 75.0,
@@ -114,5 +114,5 @@ static func _clamp_ratios(stats: Dictionary) -> Dictionary:
 ## Experience required to advance from `level` to `level + 1`.
 ## Single source of truth for the curve; XP curve tuning happens here only.
 static func xp_to_next(level: int) -> int:
-	var l: int = clampi(level, 1, 70)
+	var l: int = clampi(level, 1, GameState.LEVEL_CAP)
 	return int(round(40.0 * pow(float(l), 1.55) + 25.0 * float(l)))

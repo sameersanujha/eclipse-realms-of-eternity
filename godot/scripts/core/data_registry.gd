@@ -19,7 +19,7 @@ const REQUIRED_CLASS_FIELDS: PackedStringArray = [
 const IMMORTAL_TRIPLE_FIELDS: PackedStringArray = ["hp", "atk", "def", "mp", "matk", "lck"]
 
 ## Ratio statistics (percent / multiplier style) that cannot be meaningfully
-## tripled. See documentation/CLASS_DESIGN.md -- conflict C-02 and its resolution.
+## tripled. See CLASS_DESIGN.md -- conflict C-02 and its resolution.
 const RATIO_FIELDS: PackedStringArray = [
 	"spd", "crit", "crit_dmg", "sta", "acc", "eva", "res", "arm_pen", "heal", "cast_speed",
 ]
