@@ -75,6 +75,7 @@ export class Game {
     this.runes = [];
   }
 
+  // ======================= SETUP =======================
   newGame(classId, seedString) {
     const seed = this.hashSeed(seedString);
     this.rng = mulberry32(seed);
@@ -110,16 +111,19 @@ export class Game {
     this.camera.x = this.player.x;
     this.camera.y = this.player.y;
 
+    // NPCs + guards
     this.npcs = this.world.npcs.map((n) => ({ ...n }));
     this.respawnGuards();
     this.spawnRunes();
 
+    // starting enemies
     for (let i = 0; i < 26; i++) this.spawnAmbientEnemy(true);
     for (let i = 0; i < 6; i++) {
       const e = this.spawnEnemyNear(0, this.world.village.cx + 520, this.world.village.cy, 'common');
       e.aggro = false;
     }
 
+    // starting quest
     this.startQuest('main1');
     this.startQuest('side_forge');
     this.ui.toast('You wake beneath the eclipse. The realms are waiting.', 'good');
@@ -158,6 +162,7 @@ export class Game {
     }
   }
 
+  // ======================= LOOP =======================
   update(dt, input) {
     if (!this.world || !this.player) return;
     if (this.paused) return;
@@ -166,11 +171,13 @@ export class Game {
     this.updateCamera(dt);
     this.updateRunes(dt);
 
+    // delayed effects
     for (let i = this.timers.length - 1; i >= 0; i--) {
       const t = this.timers[i];
       t.t -= dt;
       if (t.t <= 0) { t.fn(); this.timers.splice(i, 1); }
     }
+    // telegraphs
     for (let i = this.telegraphs.length - 1; i >= 0; i--) {
       const t = this.telegraphs[i];
       t.t += dt;
@@ -179,10 +186,12 @@ export class Game {
         this.telegraphs.splice(i, 1);
       }
     }
+    // beams
     for (let i = this.beams.length - 1; i >= 0; i--) {
       this.beams[i].life -= dt;
       if (this.beams[i].life <= 0) this.beams.splice(i, 1);
     }
+    // zones
     for (let i = this.zones.length - 1; i >= 0; i--) {
       const z = this.zones[i];
       z.life -= dt;
@@ -273,6 +282,7 @@ export class Game {
     }
   }
 
+  // ======================= SPAWNING =======================
   updateSpawning(dt) {
     this.spawnTimer -= dt;
     if (this.spawnTimer > 0) return;
@@ -303,6 +313,7 @@ export class Game {
     }
     if (this.world.isVillage(x, y)) return;
     if (this.world.regionAt(x / TILE, y / TILE) !== biome) return;
+    // rank roll
     const rr = this.rng();
     let rank = 'common';
     if (rr > 0.93) rank = 'elite';
@@ -310,6 +321,7 @@ export class Game {
     const dungeon = this.world.isDungeon(Math.floor(x / TILE), Math.floor(y / TILE));
     if (dungeon && this.rng() < 0.5) rank = this.rng() < 0.25 ? 'elite' : 'advanced';
 
+    // rare spawn
     const rareChance = 0.004 + this.player.s.luck * 0.00012;
     if (this.rng() < rareChance) {
       this.spawnRare(biome, x, y);
@@ -358,6 +370,7 @@ export class Game {
 
   updateBosses(dt) {
     const p = this.player;
+    // spawn bosses by proximity
     for (const [biomeId, spawn] of this.world.bossSpawns) {
       const rec = this.bossRecords[spawn.bossId] || (this.bossRecords[spawn.bossId] = { defeated: false, respawn: 0, alive: false });
       if (rec.respawn > 0) { rec.respawn -= dt; continue; }
@@ -369,6 +382,7 @@ export class Game {
         rec.entity = boss;
       }
     }
+    // sanctum guardian
     if (this.world.sanctum && this.world.sanctum.unlocked) {
       const rec = this.bossRecords.eternal_guardian || (this.bossRecords.eternal_guardian = { defeated: false, respawn: 0, alive: false });
       if (!rec.alive && rec.respawn <= 0 && !rec.defeated) {
@@ -383,6 +397,7 @@ export class Game {
     }
   }
 
+  // ======================= COMBAT =======================
   playerAttack() {
     const p = this.player;
     const w = p.equipment.weapon;
@@ -466,12 +481,15 @@ export class Game {
       crit = true;
       dmg *= 1.85;
     }
+    // elemental gear bonuses
     const el = opts.element || 'none';
     if (el === 'fire') dmg += p.s.fire;
     else if (el === 'poison') dmg += p.s.poison;
     else if (el === 'ice') dmg += p.s.ice;
+    // passives
     if (p.classId === 'assassin' && !e.hasHitPlayer) dmg *= 1.5;
     if (p.classId === 'skeleton') dmg *= 1.03;
+    // defense
     dmg *= 100 / (100 + e.def);
     dmg = Math.max(1, dmg);
     e.hp -= dmg;
@@ -481,6 +499,7 @@ export class Game {
     if (opts.poison) e.poison = { t: 5, dps: p.s.atk * 0.18, tick: 0, src: p };
     if (opts.burn) e.burn = { t: 4, dps: p.s.atk * 0.22, tick: 0, src: p };
     if (opts.freeze) { e.freezeTimer = Math.max(e.freezeTimer, opts.freeze); }
+    // lifesteal
     const ls = p.s.lifesteal + (p.classId === 'demon' ? 6 : 0);
     if (ls > 0) p.hp = Math.min(p.s.hp, p.hp + dmg * (ls / 100));
     this.floatText(oneShot ? '∞' : dmg, e.x, e.y - e.r - 8, crit ? '#ffd76a' : '#ff5a5a', crit);
@@ -546,6 +565,7 @@ export class Game {
     this.audio.sfx(e.isBoss ? 'bossdie' : 'kill');
     if (e.isBoss) p.bossKills++;
 
+    // boss record
     if (e.isBoss) {
       const rec = this.bossRecords[e.bossId] || (this.bossRecords[e.bossId] = {});
       rec.alive = false;
@@ -559,8 +579,10 @@ export class Game {
 
     if (!silent) this.dropLoot(e);
 
+    // quest progress
     this.progressKill(e);
 
+    // reputation
     if (!e.isBoss) this.changeRep(e.faction, -1.1, true);
     else this.changeRep(e.faction, -6, false);
 
@@ -581,6 +603,7 @@ export class Game {
         this.pickups.push(new Pickup(this, e.x + rand(this.rng, -40, 40), e.y + rand(this.rng, -40, 40),
           this.makeItem({ tier: Math.min(5, 2 + Math.floor(this.player.level / 7)), rarity })));
       }
+      // fragments
       if (data.id !== 'eternal_guardian') {
         const frag = this.makeItem({ material: 'fragment', count: 1 });
         this.pickups.push(new Pickup(this, e.x + 20, e.y - 10, frag));
@@ -612,6 +635,7 @@ export class Game {
   onBossKilled(boss) {
     const id = boss.bossId;
     const def = boss.data;
+    // quests
     for (const [qid, st] of Object.entries(this.questState)) {
       if (st.state !== 'active') continue;
       const quest = QUESTS.find((q) => q.id === qid);
@@ -630,6 +654,7 @@ export class Game {
   killPlayer() {
     const p = this.player;
     if (p.dead) return;
+    // Immortal resurrection
     if (p.classId === 'immortal') {
       if (!p.reviveTimer || p.reviveTimer <= 0) {
         p.reviveTimer = 300;
@@ -667,25 +692,456 @@ export class Game {
     this.ui.refreshHUD();
   }
 
+  // ======================= ABILITIES =======================
   useAbility(index) {
     const p = this.player;
+    if (!p || p.dead) return;
     const ab = p.abilities[index];
     if (!ab) return;
-    if (p.mana < ab.cost) { this.ui.toast('Not enough mana.', 'bad'); return; }
-    if (p.cooldowns[index] > 0) { this.ui.toast('On cooldown.', 'bad'); return; }
+    if (p.cooldowns[index] > 0) { this.audio.sfx('nomana'); return; }
+    if (p.mana < ab.cost) {
+      this.ui.toast('Not enough mana.', 'bad');
+      this.audio.sfx('nomana');
+      return;
+    }
     p.mana -= ab.cost;
-    p.cooldowns[index] = ab.cd * (p.classId === 'mage' ? 0.85 : 1);
-    this.audio.sfx('ability');
-    ab.cast(this, p);
+    p.cooldowns[index] = ab.cd;
+    const power = p.s.atk * (1 + p.s.abilityPct);
+    const aim = p.aim;
+    this.audio.sfx(ab.ult ? 'ult' : 'cast');
+    const color = ab.color || ELEMENT_COLORS[ab.element] || '#f0e0a0';
+
+    switch (ab.effect) {
+      case 'projectile': {
+        const n = ab.count || 1;
+        for (let i = 0; i < n; i++) {
+          const a = aim + (i - (n - 1) / 2) * (ab.spread || 0.2);
+          this.projectiles.push(new Projectile(this, {
+            x: p.x + Math.cos(a) * 18, y: p.y + Math.sin(a) * 18,
+            vx: Math.cos(a) * ab.speed, vy: Math.sin(a) * ab.speed,
+            damage: power * ab.dmg, element: ab.element || 'none',
+            color, owner: 'player', srcPlayer: true, radius: ab.size || 8, size: ab.size || 8,
+            life: ab.speed === 980 ? 0.6 : 1.4, pierce: ab.pierce || 0,
+            status: ab.poison ? 'poison' : ab.burn ? 'burn' : ab.slow ? 'freeze' : null,
+          }));
+        }
+        break;
+      }
+      case 'nova': {
+        const r = ab.radius;
+        this.addParticleExplosion(p.x, p.y, color, 34);
+        this.zones.push({ x: p.x, y: p.y, r, life: 0.4, color, kind: 'nova' });
+        for (const e of this.enemies) {
+          if (e.dead) continue;
+          if (dist(p.x, p.y, e.x, e.y) < r + e.r) {
+            this.damageEnemy(e, power * ab.dmg, { element: ab.element || 'none', crit: true, source: p, burn: ab.burn, freeze: ab.slow });
+            if (ab.stun) e.stunTimer = Math.max(e.stunTimer, ab.stun);
+            if (ab.slow) { e.slowTimer = ab.slow; e.slowMul = 0.5; }
+            if (ab.knockback) {
+              const a = angleTo(p.x, p.y, e.x, e.y);
+              this.world.moveCircle(e, Math.cos(a) * 40, Math.sin(a) * 40, e.r);
+            }
+          }
+        }
+        this.cameraShake(6, 0.2);
+        break;
+      }
+      case 'heal': {
+        const amount = p.s.hp * ab.amount;
+        p.hp = Math.min(p.s.hp, p.hp + amount);
+        this.floatText('+' + Math.round(amount), p.x, p.y - 26, '#8fe08f');
+        this.addParticleExplosion(p.x, p.y, '#8fe08f', 24);
+        if (ab.cleanse) {
+          p.buffs = p.buffs.filter((b) => !b.negative);
+          this.applyPlayerStatus('slow', 0, 1);
+          p.recalc();
+        }
+        break;
+      }
+      case 'buff': {
+        p.buffs.push({ name: ab.name, t: ab.duration, maxT: ab.duration, mods: ab.buffs });
+        p.recalc();
+        this.floatText(ab.name, p.x, p.y - 30, '#f0d890');
+        this.addParticleExplosion(p.x, p.y, '#f0d890', 18);
+        break;
+      }
+      case 'selfbuff': {
+        p.hp -= p.s.hp * ab.selfDamagePct;
+        p.buffs.push({ name: ab.name, t: ab.duration, maxT: ab.duration, mods: ab.buffs });
+        p.recalc();
+        this.addParticleExplosion(p.x, p.y, '#e05a5a', 26);
+        break;
+      }
+      case 'summon': {
+        const count = ab.count || 1;
+        const life = p.classId === 'necromancer' ? ab.duration * 1.5 : ab.duration;
+        for (let i = 0; i < count; i++) {
+          const a = rand(this.rng, 0, Math.PI * 2);
+          this.allies.push(new Ally(this, {
+            kind: 'summon', name: ab.summon, shape: 'undead',
+            x: p.x + Math.cos(a) * 34, y: p.y + Math.sin(a) * 34,
+            hp: 80 + p.level * 12, atk: power * (ab.dmgMult || 0.7),
+            color: color, life, owner: p, speed: 104,
+          }));
+        }
+        this.addParticleExplosion(p.x, p.y, color, 30);
+        break;
+      }
+      case 'dash': {
+        const dir = ab.backwards ? aim + Math.PI : aim;
+        const step = 18;
+        const steps = Math.floor(ab.distance / step);
+        const hitEnemies = new Set();
+        for (let i = 0; i < steps; i++) {
+          this.world.moveCircle(p, Math.cos(dir) * step, Math.sin(dir) * step, p.r);
+          this.addAfterimage(p.x, p.y, color);
+          for (const e of this.enemies) {
+            if (e.dead || hitEnemies.has(e)) continue;
+            if (dist(p.x, p.y, e.x, e.y) < p.r + e.r + 6) {
+              hitEnemies.add(e);
+              this.damageEnemy(e, power * ab.dmg, { element: ab.element || 'none', crit: true, source: p });
+              if (ab.stun) e.stunTimer = ab.stun;
+            }
+          }
+        }
+        if (ab.iframe) p.iframe = ab.iframe;
+        this.cameraShake(4, 0.15);
+        break;
+      }
+      case 'blink': {
+        const tx = p.x + Math.cos(aim) * ab.distance;
+        const ty = p.y + Math.sin(aim) * ab.distance;
+        this.addParticleExplosion(p.x, p.y, color, 20);
+        let nx = tx, ny = ty;
+        for (let i = 0; i < 10; i++) {
+          if (!this.world.isSolidPx(nx, ny)) break;
+          nx -= Math.cos(aim) * 12; ny -= Math.sin(aim) * 12;
+        }
+        p.x = nx; p.y = ny;
+        this.addParticleExplosion(p.x, p.y, color, 24);
+        for (const e of this.enemies) {
+          if (!e.dead && dist(p.x, p.y, e.x, e.y) < 80 + e.r) {
+            this.damageEnemy(e, power * ab.dmg, { element: ab.element || 'dark', crit: true, source: p });
+          }
+        }
+        break;
+      }
+      case 'meteor': {
+        for (let i = 0; i < ab.count; i++) {
+          const x = p.x + rand(this.rng, -320, 320);
+          const y = p.y + rand(this.rng, -320, 320);
+          const delay = ab.delay + rand(this.rng, 0, 0.5);
+          this.telegraphs.push({ x, y, r: ab.radius, delay, t: 0, color: 'rgba(255,140,80,.32)', kind: 'meteor' });
+          this.timers.push({
+            t: delay, fn: () => {
+              this.addParticleExplosion(x, y, color, 26);
+              this.cameraShake(5, 0.18);
+              for (const e of this.enemies) {
+                if (!e.dead && dist(x, y, e.x, e.y) < ab.radius + e.r) {
+                  this.damageEnemy(e, power * ab.dmg, { element: ab.element || 'fire', crit: true, source: p, burn: 3 });
+                }
+              }
+            },
+          });
+        }
+        break;
+      }
+      case 'beam': {
+        const len = ab.length || 300;
+        const x2 = p.x + Math.cos(aim) * len;
+        const y2 = p.y + Math.sin(aim) * len;
+        this.beams.push({ x1: p.x, y1: p.y, x2, y2, life: 0.28, color, width: ab.width || 14 });
+        this.lineDamage(p.x, p.y, x2, y2, ab.width || 14, power * ab.dmg, ab.element || 'none', ab.lifesteal);
+        this.cameraShake(4, 0.15);
+        break;
+      }
+      case 'freezeAll': {
+        for (const e of this.enemies) {
+          if (e.dead) continue;
+          if (e.isBoss) { e.freezeTimer = Math.max(e.freezeTimer, ab.duration * 0.35); e.slowTimer = 3; e.slowMul = 0.5; }
+          else e.freezeTimer = Math.max(e.freezeTimer, ab.duration);
+          this.addParticleExplosion(e.x, e.y, '#a8d8ff', 6);
+        }
+        this.ui.banner('TIME STOPS', 'For a moment, nothing moves');
+        this.addParticleExplosion(p.x, p.y, '#a8d8ff', 60);
+        this.cameraShake(8, 0.4);
+        break;
+      }
+      case 'spin': {
+        for (let i = 0; i < ab.spins; i++) {
+          this.timers.push({
+            t: i * 0.09, fn: () => {
+              this.zones.push({ x: p.x, y: p.y, r: ab.radius, life: 0.18, color, kind: 'nova' });
+              for (const e of this.enemies) {
+                if (!e.dead && dist(p.x, p.y, e.x, e.y) < ab.radius + e.r) {
+                  this.damageEnemy(e, power * ab.dmg * 0.4, { element: ab.element || 'none', crit: true, source: p });
+                }
+              }
+            },
+          });
+        }
+        break;
+      }
+      case 'sanctuary': {
+        this.zones.push({
+          x: p.x, y: p.y, r: ab.radius, life: ab.duration, color: '#ffe9a8',
+          heal: ab.heal / 10, dmg: power * ab.dmg, kind: 'sanctuary',
+        });
+        p.buffs.push({ name: 'Sanctuary', t: ab.duration, maxT: ab.duration, mods: {} });
+        this.addParticleExplosion(p.x, p.y, '#ffe9a8', 60);
+        break;
+      }
+      case 'strike': {
+        // find enemy nearest the cursor within range
+        let target = null, best = 1e9;
+        for (const e of this.enemies) {
+          if (e.dead) continue;
+          const d = dist(this.ui.mouse.wx, this.ui.mouse.wy, e.x, e.y);
+          if (d < best && d < 260) { best = d; target = e; }
+        }
+        if (!target) {
+          for (const e of this.enemies) {
+            if (e.dead) continue;
+            const d = dist(p.x, p.y, e.x, e.y);
+            if (d < best && d < 220) { best = d; target = e; }
+          }
+        }
+        if (target) {
+          this.beams.push({ x1: p.x, y1: p.y, x2: target.x, y2: target.y, life: 0.3, color, width: 22 });
+          this.damageEnemy(target, power * ab.dmg, { element: ab.element || 'dark', crit: true, source: p });
+          this.cameraShake(10, 0.3);
+        } else {
+          this.ui.toast('No target in reach.', 'bad');
+        }
+        break;
+      }
+    }
     this.ui.refreshHUD();
+  }
+
+  lineDamage(x1, y1, x2, y2, width, dmg, element, lifesteal) {
+    const p = this.player;
+    for (const e of this.enemies) {
+      if (e.dead) continue;
+      // distance from point to segment
+      const dx = x2 - x1, dy = y2 - y1;
+      const l2 = dx * dx + dy * dy;
+      let t = ((e.x - x1) * dx + (e.y - y1) * dy) / l2;
+      t = clamp(t, 0, 1);
+      const px = x1 + dx * t, py = y1 + dy * t;
+      if (dist(e.x, e.y, px, py) < width + e.r) {
+        this.damageEnemy(e, dmg, { element: element || 'none', crit: true, source: p });
+        if (lifesteal) p.hp = Math.min(p.s.hp, p.hp + dmg * lifesteal * 0.15);
+      }
+    }
+  }
+
+  bossBeam(boss, angle, dmg) {
+    const len = 700;
+    const x2 = boss.x + Math.cos(angle) * len;
+    const y2 = boss.y + Math.sin(angle) * len;
+    this.beams.push({ x1: boss.x, y1: boss.y, x2, y2, life: 0.5, color: boss.data.color, width: 26 });
+    const p = this.player;
+    const dx = x2 - boss.x, dy = y2 - boss.y;
+    const l2 = dx * dx + dy * dy;
+    let t = ((p.x - boss.x) * dx + (p.y - boss.y) * dy) / l2;
+    t = clamp(t, 0, 1);
+    const px = boss.x + dx * t, py = boss.y + dy * t;
+    if (dist(p.x, p.y, px, py) < 30 + p.r) this.damagePlayer(dmg, { source: boss, element: 'void' });
+    this.cameraShake(9, 0.3);
+  }
+
+  // ======================= ENEMY PROJECTILES =======================
+  spawnEnemyProjectile(enemy, kind, spread = 0) {
+    const style = PROJECTILE_STYLES[kind] || PROJECTILE_STYLES.arrow;
+    const a = angleTo(enemy.x, enemy.y, this.player.x, this.player.y) + spread;
+    this.projectiles.push(new Projectile(this, {
+      x: enemy.x + Math.cos(a) * 16, y: enemy.y + Math.sin(a) * 16,
+      vx: Math.cos(a) * style.speed, vy: Math.sin(a) * style.speed,
+      damage: enemy.atk * style.dmg, element: kind.includes('flame') ? 'fire' : kind.includes('venom') ? 'poison' : kind.includes('void') ? 'void' : 'physical',
+      color: style.color, owner: 'enemy', source: enemy, radius: style.size, size: style.size,
+      life: 2.4, status: style.status, homing: style.homing || 0,
+    }));
+  }
+
+  spawnBossProjectile(boss, angle, color) {
+    this.projectiles.push(new Projectile(this, {
+      x: boss.x + Math.cos(angle) * 30, y: boss.y + Math.sin(angle) * 30,
+      vx: Math.cos(angle) * 330, vy: Math.sin(angle) * 330,
+      damage: boss.atk * 0.7, element: 'void', color,
+      owner: 'enemy', source: boss, radius: 11, size: 11, life: 3.2,
+    }));
+  }
+
+  summonMinion(typeId, x, y, summoner, life = 0) {
+    const spot = this.world.randomWalkableNear(this.rng, x, y, 4);
+    const rank = summoner && summoner.isBoss ? 'advanced' : 'common';
+    const biome = this.world.regionAt(spot.tx, spot.ty);
+    const e = new Enemy(this, typeId, spot.x, spot.y, { rank, biome });
+    e.aggro = true;
+    e.life = life;
+    if (summoner) e.atk = Math.round(e.atk * 0.7);
+    this.enemies.push(e);
+    this.addParticleExplosion(spot.x, spot.y, '#8a5ad0', 10);
+    return e;
+  }
+
+  // ======================= ITEMS =======================
+  makeItem(opts = {}) {
+    const rng = this.rng;
+    if (opts.potion) {
+      const base = POTIONS.find((p) => p.id === opts.potion) || POTIONS[0];
+      return {
+        uid: uid(), kind: 'potion', baseId: base.id, name: base.name, icon: base.icon,
+        color: base.color, desc: base.desc, effect: base.effect, price: base.price,
+        tier: base.tier, stackable: true, count: opts.count || 1, rarity: 'common',
+      };
+    }
+    if (opts.material) {
+      const base = MATERIALS.find((m) => m.id === opts.material) || MATERIALS[0];
+      return {
+        uid: uid(), kind: 'material', baseId: base.id, name: base.name, icon: base.icon,
+        desc: base.desc, tier: base.tier, stackable: true, count: opts.count || 1,
+        color: base.id === 'fragment' ? '#f0d060' : '#b8b4a6', rarity: base.id === 'fragment' ? 'divine' : 'common',
+        price: base.tier * 30,
+      };
+    }
+    let base = null, kind = 'weapon';
+    if (opts.baseId) {
+      base = WEAPON_BASES.find((b) => b.id === opts.baseId);
+      if (base) kind = 'weapon';
+      if (!base) { base = ARMOR_BASES.find((b) => b.id === opts.baseId); if (base) kind = 'armor'; }
+      if (!base) { base = TRINKET_BASES.find((b) => b.id === opts.baseId); if (base) kind = 'trinket'; }
+    }
+    const tier = opts.tier || 1;
+    const rarityId = opts.rarity || this.rollRarity(0, false);
+    const rarity = RARITY_BY_ID[rarityId] || RARITIES[0];
+    if (!base) {
+      const pool = kind === 'armor' ? ARMOR_BASES : kind === 'trinket' ? TRINKET_BASES : WEAPON_BASES;
+      const eligible = pool.filter((b) => b.tier <= Math.max(1, Math.ceil(tier * 1.2)));
+      base = pick(rng, eligible.length ? eligible : pool);
+    }
+    if (ARMOR_BASES.includes(base)) kind = 'armor';
+    else if (TRINKET_BASES.includes(base)) kind = 'trinket';
+    else kind = 'weapon';
+
+    const lvlBonus = 1 + ((opts.level || 1) - 1) * 0.02;
+    const stats = {};
+    const tierMul = 1 + (tier - 1) * 0.34;
+    if (kind === 'weapon') {
+      stats.atk = Math.round(base.atk * tierMul * rarity.mult * lvlBonus);
+      if (base.manaRegen) stats.manaRegen = base.manaRegen;
+      if (base.lifesteal) stats.lifesteal = Math.round(base.lifesteal * 100);
+      if (base.crit) stats.crit = base.crit;
+    } else if (kind === 'armor') {
+      stats.def = Math.round(base.def * tierMul * rarity.mult * lvlBonus);
+      if (base.hp) stats.hp = Math.round(base.hp * tier * rarity.mult * 4);
+      if (base.mana) stats.mana = Math.round(base.mana * rarity.mult);
+      if (base.speed) stats.speed = base.speed;
+      if (base.crit) stats.crit = base.crit;
+    } else {
+      if (base.atk) stats.atk = Math.round(base.atk * rarity.mult * tierMul);
+      if (base.def) stats.def = Math.round(base.def * rarity.mult * tierMul);
+      if (base.hp) stats.hp = Math.round(base.hp * rarity.mult * 4);
+      if (base.mana) stats.mana = Math.round(base.mana * rarity.mult);
+      if (base.luck) stats.luck = Math.round(base.luck * rarity.mult);
+      if (base.crit) stats.crit = base.crit;
+      if (base.manaRegen) stats.manaRegen = base.manaRegen;
+    }
+
+    const affixes = [];
+    const pool = [...AFFIXES];
+    for (let i = 0; i < rarity.affixes; i++) {
+      if (!pool.length) break;
+      const idx = randInt(rng, 0, pool.length - 1);
+      const af = pool.splice(idx, 1)[0];
+      affixes.push(af);
+      for (const [k, v] of Object.entries(af.add)) {
+        const scaled = Math.round(v * (1 + (tier - 1) * 0.45) * (0.7 + rng() * 0.6));
+        stats[k] = (stats[k] || 0) + scaled;
+      }
+      for (const [k, v] of Object.entries(af.pct || {})) {
+        stats[k] = (stats[k] || 0) + Math.round((kind === 'weapon' ? (stats.atk || 1) : 20) * v);
+      }
+    }
+    // ensure weapon has its kind metadata for combat
+    const name = `${rarity.id !== 'common' ? rarity.name + ' ' : ''}${base.name}${affixes[0] ? ' ' + affixes[0].name : ''}`;
+    const item = {
+      uid: uid(), kind, baseId: base.id, name, icon: base.icon || '⚔',
+      color: rarity.color, rarity: rarity.id, tier, stats, affixes,
+      weaponKind: base.kind, attackSpeedBase: base.speed, rangeBase: base.range,
+      element: base.element || 'none',
+      desc: kind === 'weapon'
+        ? `${base.cat.charAt(0).toUpperCase() + base.cat.slice(1)} · ${(base.speed).toFixed(2)} atk/s · ${base.range} reach`
+        : kind === 'armor' ? 'Armor — worn on the body.' : 'Trinket — a small, stubborn advantage.',
+      value: Math.round((base.tier * 45 + tier * 30) * rarity.mult * (1 + (opts.level || 1) * 0.05)),
+      stackable: false,
+    };
+    return item;
+  }
+
+  rollRarity(bonus = 0, bossLoot = false) {
+    const luck = 1 + this.player.s.luck / 220;
+    const weights = RARITIES.map((r) => {
+      let w = r.weight;
+      if (r.id === 'mythical') w *= (1 + bonus * 0.5) * luck * (bossLoot ? 2.4 : 1);
+      else if (r.id === 'divine') w *= (1 + bonus * 0.8) * luck * (bossLoot ? 3.2 : 1);
+      else if (r.id === 'legendary') w *= (1 + bonus * 0.3) * luck * (bossLoot ? 1.8 : 1);
+      else if (r.id === 'epic') w *= (1 + bonus * 0.15) * luck;
+      else w *= luck;
+      return w;
+    });
+    let total = weights.reduce((a, b) => a + b, 0);
+    let roll = this.rng() * total;
+    for (let i = 0; i < RARITIES.length; i++) {
+      roll -= weights[i];
+      if (roll <= 0) return RARITIES[i].id;
+    }
+    return 'common';
+  }
+
+  equipItem(item) {
+    const p = this.player;
+    if (!['weapon', 'armor', 'trinket'].includes(item.kind)) return;
+    const slot = item.kind;
+    const old = p.equipment[slot];
+    if (old) {
+      p.inventory.push(old);
+      p.inventory = p.inventory.filter((i) => i !== item);
+    } else {
+      p.inventory = p.inventory.filter((i) => i !== item);
+    }
+    p.equipment[slot] = item;
+    p.recalc();
+    this.ui.refreshInventory();
+    this.ui.refreshHUD();
+    this.audio.sfx('equip');
+  }
+
+  unequipItem(slot) {
+    const p = this.player;
+    const old = p.equipment[slot];
+    if (!old) return;
+    if (p.inventory.length >= 48) { this.ui.toast('Pack is full.', 'bad'); return; }
+    p.inventory.push(old);
+    p.equipment[slot] = null;
+    p.recalc();
+    this.ui.refreshInventory();
+    this.audio.sfx('equip');
   }
 
   usePotion(item) {
     const p = this.player;
-    const eff = item.effect;
-    if (!eff) return;
-    if (eff.heal) p.hp = Math.min(p.s.hp, p.hp + p.s.hp * eff.heal);
-    if (eff.mana) p.mana = Math.min(p.s.mana, p.mana + p.s.mana * eff.mana);
+    const eff = item.effect || {};
+    if (eff.heal) {
+      const before = p.hp;
+      p.hp = Math.min(p.s.hp, p.hp + p.s.hp * eff.heal);
+      this.floatText('+' + Math.round(p.hp - before), p.x, p.y - 30, '#8fe08f');
+    }
+    if (eff.mana) {
+      p.mana = Math.min(p.s.mana, p.mana + p.s.mana * eff.mana);
+      this.floatText('+' + Math.round(p.s.mana * eff.mana), p.x, p.y - 22, '#8fb8ff');
+    }
     if (eff.buff) {
       p.buffs.push({ name: item.name, t: eff.duration || 15, maxT: eff.duration || 15, mods: eff.buff });
       p.recalc();
@@ -714,6 +1170,7 @@ export class Game {
     this.ui.refreshInventory();
   }
 
+  // ======================= QUESTS =======================
   availableQuests() {
     return QUESTS.filter((q) => (q.type === 'side' || q.type === 'faction')
       && !this.questState[q.id]
@@ -813,6 +1270,7 @@ export class Game {
     this.audio.sfx('levelup');
   }
 
+  // ======================= REPUTATION =======================
   changeRep(factionId, amount, aggressive) {
     if (!(factionId in this.rep)) return;
     const before = this.rep[factionId];
@@ -847,6 +1305,7 @@ export class Game {
     return t ? t.faction : null;
   }
 
+  // ======================= EVENTS =======================
   updateEvents(dt) {
     if (this.activeEvent) {
       this.eventTime -= dt;
@@ -924,6 +1383,7 @@ export class Game {
     this.cameraShake(6, 0.4);
   }
 
+  // ======================= INTERACTION =======================
   updateInteract() {
     const p = this.player;
     let best = null, bestD = 90;
@@ -931,6 +1391,7 @@ export class Game {
       const d = dist(p.x, p.y, npc.x, npc.y);
       if (d < bestD) { bestD = d; best = npc; }
     }
+    // sanctum door
     let doorDist = 1e9;
     if (this.world.sanctum) {
       const dx = (this.world.sanctum.door.x + 0.5) * TILE;
@@ -970,6 +1431,7 @@ export class Game {
     else this.ui.openDialogue(t);
   }
 
+  // ======================= SHOP =======================
   getShopItems(type) {
     const p = this.player;
     const tier = clamp(Math.ceil(p.level / 6), 1, 5);
@@ -1029,6 +1491,7 @@ export class Game {
     this.ui.refreshInventory();
   }
 
+  // ======================= RUNES & ADMINISTRATION =======================
   isGodMode() {
     return this.admin.godMode || (this.player && this.player.classId === 'immortal');
   }
@@ -1178,6 +1641,7 @@ export class Game {
     this.ui.toast(`Travelled to ${b ? b.name : 'the realms'}.`, 'good');
   }
 
+  // ======================= HELPERS =======================
   addParticleExplosion(x, y, color, n = 12) {
     for (let i = 0; i < n; i++) {
       const a = rand(this.rng, 0, Math.PI * 2);
@@ -1212,6 +1676,7 @@ export class Game {
 
   playerLevelTier() { return clamp(Math.ceil(this.player.level / 6), 1, 5); }
 
+  // ======================= SAVE =======================
   save() {
     if (!this.player || !this.world) return;
     try {
@@ -1339,6 +1804,7 @@ export class Game {
     return this.timeOfDay > 0.62 || this.timeOfDay < 0.08;
   }
 
+  // nearest interactable enemy for targeting UI
   targetInfo() {
     const p = this.player;
     let best = null, bestD = 260;
