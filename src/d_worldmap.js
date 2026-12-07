@@ -63,7 +63,7 @@ export const REALMS = [
 ];
 
 // =====================================================================
-// LOCATIONS — 24 named places on the existing terrain
+// LOCATIONS — 27 named places on the existing terrain
 // fx / fy are fractions of the region; ox / oy are tile offsets inside it.
 // =====================================================================
 export const LOCATIONS = [
@@ -104,6 +104,12 @@ export const LOCATIONS = [
     id: 'buried_pyramid', name: 'Buried Pyramid', realm: 'golden_expanse', biome: 2, kind: 'dungeon',
     fx: 0.65, fy: 0.28, desc: 'Only the cap shows. The rest is a promise the sand is still keeping.',
     enemies: ['cursed_knight', 'black_mage'], npcs: [], resource: 'Seal of Sun and Dust', secret: 'The inner chamber counts down from seven.',
+  },
+  {
+    id: 'sunscorch_ruins', name: 'Sunscorch Ruins', realm: 'golden_expanse', biome: 2, kind: 'dungeon',
+    fx: 0.16, fy: 0.28, desc: 'A colonnade half-swallowed by a dune. The columns were carved with a warning nobody can read any more.',
+    enemies: ['cursed_knight', 'shadow_archer'], npcs: [], resource: 'Sun-glass, old coin',
+    secret: 'The sand inside the ruin is colder than the sand outside.',
   },
   {
     id: 'merchant_oasis', name: 'Merchant Oasis', realm: 'golden_expanse', biome: 2, kind: 'town',
@@ -166,6 +172,12 @@ export const LOCATIONS = [
     enemies: ['poisonous_plant', 'poison_insect'], npcs: [], resource: 'Marsh-rot, witchglass', secret: 'A sunken bell tolls when the eclipse turns.',
   },
   {
+    id: 'sunken_ruins', name: 'Sunken Ruins', realm: 'cursed_marsh', biome: 1, kind: 'dungeon',
+    fx: 0.66, fy: 0.34, desc: 'A drowned chapel with its bell still hanging above the waterline. It rings on its own.',
+    enemies: ['poisonous_plant', 'giant_spider'], npcs: [], resource: 'Marsh-rot, drowned silver',
+    secret: 'The bell has no clapper, and yet the marsh hears it.',
+  },
+  {
     id: 'witch_hut', name: "Witch's Hut", realm: 'cursed_marsh', biome: 1, kind: 'landmark',
     fx: 0.4, fy: 0.78, desc: 'A hut on four legs, and a witch who will absolutely tell you what you owe her.',
     enemies: [], npcs: ['witch_oswyn'], resource: 'Hexes, honest bargains', secret: 'The hut has a fifth leg it uses only at night.',
@@ -175,6 +187,12 @@ export const LOCATIONS = [
     fx: 0.5, fy: 0.3, desc: 'A nest built from the ribs of a heaven. The air up here tastes like the inside of an oven.',
     enemies: ['wyvern', 'young_dragon', 'dragon_knight'], npcs: ['dragonknight_ves'], resource: 'Dragonbone, sky-ore',
     secret: 'Vorthax keeps a hoard with one empty pedestal at the front.',
+  },
+  {
+    id: 'dragon_temple', name: 'Dragon Temple', realm: 'dragons_domain', biome: 6, kind: 'landmark',
+    fx: 0.74, fy: 0.5, desc: 'A shrine to the sky, kept by dragonknights who no longer kneel. Offerings are still warm.',
+    enemies: ['dragon_knight', 'wyvern'], npcs: ['dragonknight_ves'], resource: 'Sky-ore, dragonbone dust',
+    secret: 'The temple has a door sized for a human and a gate sized for something much older.',
   },
   {
     id: 'sunken_temple', name: 'Sunken Temple', realm: 'void_realm', biome: 7, kind: 'dungeon',
