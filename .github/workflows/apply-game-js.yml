@@ -1,0 +1,32 @@
+name: apply-game-js
+
+on:
+  push:
+    paths:
+      - '.push/game.js.gz.b64'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rebuild src/game.js from the compressed payload
+        run: |
+          set -euo pipefail
+          tr -d '\n' < .push/game.js.gz.b64 | base64 -d | gunzip > src/game.js
+          echo "5a4ca558118bbc00f528f26fd5b67bb35fbfd3bf6be891763ed2a505964a8a61  src/game.js" | sha256sum -c -
+          node --check src/game.js
+      - name: Commit and clean up
+        run: |
+          set -euo pipefail
+          git config user.name "eclipse-build"
+          git config user.email "actions@users.noreply.github.com"
+          git rm -q .push/game.js.gz.b64
+          git rm -q .github/workflows/apply-game-js.yml
+          git add src/game.js
+          git commit -m "Restore the effect-based ability system in src/game.js"
+          git push
