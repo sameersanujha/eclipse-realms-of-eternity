@@ -6,6 +6,7 @@ import { UI } from './ui.js';
 import { Audio } from './audio.js';
 import { Renderer } from './render.js';
 import { heroFrame, heroAnimState, unitFrame } from './hero-anim.js';
+import { WorldMap } from './world_map.js';
 
 const canvas = document.getElementById('game');
 const audio = new Audio();
@@ -13,6 +14,21 @@ const ui = new UI();
 const game = new Game(ui, audio);
 ui.setGame(game);
 const renderer = new Renderer(canvas, game);
+
+// The world atlas is a full screen of its own (src/world_map.js), not a dialog.
+// Route the map entry through it so M opens the atlas and closes it again.
+const worldMap = new WorldMap(ui);
+const openPanelBase = ui.openPanel.bind(ui);
+ui.openPanel = (name) => {
+  if (name === 'map') {
+    if (ui.activePanel && ui.activePanel !== 'worldmap') ui.closePanels();
+    worldMap.toggle();
+    return;
+  }
+  openPanelBase(name);
+};
+const closePanelsBase = ui.closePanels.bind(ui);
+ui.closePanels = () => { worldMap.close(); closePanelsBase(); };
 
 // Per-state hero art: assets/characters/heroes/<hero>/<state>.png when it exists,
 // otherwise the original single sprite. Enemies, bosses and NPCs get one image
