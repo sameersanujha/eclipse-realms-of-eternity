@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>ECLIPSE — Realms of Eternity</title>
 <link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="css/worldmap.css" />
 <link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#d8b45a" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -94,6 +95,34 @@
   <div id="townMapPop" class="town-map-pop hidden">
     <div class="tmp-head">Beginner Town Map <button class="x" id="tmpClose">✕</button></div>
     <canvas id="townMapCanvas" width="260" height="180"></canvas>
+  </div>
+
+  <div id="worldMap" class="wm-screen hidden">
+    <div class="wm-head">
+      <div class="wm-brand"><span class="wm-crescent"></span><div><b>ECLIPSE</b><i>REALMS OF ETERNITY</i></div></div>
+      <div class="wm-head-sub">The Atlas of the Eight Realms</div>
+      <button id="wmSideToggle" class="wm-btn wm-side-toggle">☰ Realms</button>
+      <button id="wmClose" class="wm-btn wm-close">✕ Close</button>
+    </div>
+    <div class="wm-body">
+      <aside class="wm-side">
+        <label class="wm-search"><span>Find a place</span>
+          <input id="wmFilter" type="text" placeholder="Search the atlas…" autocomplete="off" />
+        </label>
+        <div id="wmRealms" class="wm-realms"></div>
+      </aside>
+      <div class="wm-stage">
+        <canvas id="wmCanvas" tabindex="0"></canvas>
+        <div class="wm-zoom">
+          <button id="wmZoomIn" title="Zoom in" aria-label="Zoom in">+</button>
+          <button id="wmZoomOut" title="Zoom out" aria-label="Zoom out">−</button>
+          <button id="wmFit" title="Fit the atlas" aria-label="Fit the atlas">⤢</button>
+          <button id="wmHere" title="Centre on your party" aria-label="Centre on your party">◎</button>
+        </div>
+        <div id="wmCard" class="wm-card hidden"></div>
+      </div>
+    </div>
+    <div class="wm-foot">Explore · Fight · Discover · Uncover the Truth</div>
   </div>
 
   <div id="menu" class="screen">
