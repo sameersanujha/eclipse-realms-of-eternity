@@ -1402,6 +1402,20 @@ export class Game {
         bestD = doorDist;
       }
     }
+    // building plots for sale in the towns
+    for (const plot of this.world.plots) {
+      if (plot.owned) continue;
+      const cx = (plot.x + plot.w / 2) * TILE;
+      const cy = (plot.y + plot.h / 2) * TILE;
+      const d = dist(p.x, p.y, cx, cy);
+      if (d < 120 && d < bestD) {
+        bestD = d;
+        best = {
+          id: `plot:${plot.id}`, name: `${plot.name} — ${plot.price}g`, role: 'Building plot',
+          emoji: '🏷', x: cx, y: cy, dialog: 'plot', plot,
+        };
+      }
+    }
     this.interactTarget = best;
     if (best) this.ui.prompt(`Press F — ${best.name}`);
     else this.ui.prompt(null);
@@ -1425,7 +1439,8 @@ export class Game {
       }
       return;
     }
-    if (t.dialog === 'board') this.ui.openDialogue(t);
+    if (t.dialog === 'plot') this.ui.plotDialog(t.plot);
+    else if (t.dialog === 'board') this.ui.openDialogue(t);
     else if (t.dialog === 'healer') this.ui.healerDialog(t);
     else if (t.dialog === 'inn') this.ui.innDialog(t);
     else this.ui.openDialogue(t);
@@ -1455,6 +1470,56 @@ export class Game {
         items.push({ item: it, price: Math.round(it.value * 1.6) });
       }
       items.push({ item: this.makeItem({ material: 'iron', count: 3 }), price: 60 });
+    } else if (type === 'alchemist') {
+      for (const pot of POTIONS.filter((x) => x.tier <= Math.min(4, Math.ceil(p.level / 4)))) {
+        items.push({ item: this.makeItem({ potion: pot.id }), price: pot.price });
+      }
+      items.push({ item: this.makeItem({ material: 'herb', count: 4 }), price: 45 });
+    } else if (type === 'tailor') {
+      for (const id of ['leather', 'hunter', 'scholar', 'rangercloak', 'magerobe', 'shadow']) {
+        const it = this.makeItem({ baseId: id, rarity: 'uncommon', level: p.level });
+        items.push({ item: it, price: Math.round(it.value * 1.35) });
+      }
+      items.push({ item: this.makeItem({ material: 'silk', count: 3 }), price: 70 });
+    } else if (type === 'jeweler') {
+      for (const id of ['charm', 'amulet', 'sigil', 'signet', 'relic', 'compass']) {
+        const it = this.makeItem({ baseId: id, rarity: 'rare', level: p.level });
+        items.push({ item: it, price: Math.round(it.value * 1.5) });
+      }
+      items.push({ item: this.makeItem({ material: 'gemstone', count: 2 }), price: 120 });
+    } else if (type === 'armory') {
+      for (const id of ['chain', 'scalemail', 'plate', 'bonemail', 'frostguard', 'obsidianplate']) {
+        const it = this.makeItem({ baseId: id, rarity: 'rare', level: p.level });
+        items.push({ item: it, price: Math.round(it.value * 1.45) });
+      }
+      items.push({ item: this.makeItem({ material: 'iron', count: 5 }), price: 90 });
+    } else if (type === 'curio') {
+      for (let i = 0; i < 3; i++) {
+        const it = this.makeItem({ tier: Math.min(5, tier + 1), rarity: 'epic', level: p.level });
+        items.push({ item: it, price: Math.round(it.value * 1.6) });
+      }
+      items.push({ item: this.makeItem({ material: 'essence', count: 2 }), price: 110 });
+      items.push({ item: this.makeItem({ material: 'emberglass', count: 2 }), price: 150 });
+    } else if (type === 'provisions') {
+      items.push({ item: this.makeItem({ potion: 'health', count: 3 }), price: 100 });
+      items.push({ item: this.makeItem({ potion: 'mana', count: 3 }), price: 100 });
+      items.push({ item: this.makeItem({ potion: 'antidote' }), price: 55 });
+      items.push({ item: this.makeItem({ material: 'leather', count: 4 }), price: 40 });
+    } else if (type === 'stable') {
+      items.push({ item: this.makeItem({ potion: 'speed' }), price: 100 });
+      items.push({ item: this.makeItem({ potion: 'haste' }), price: 130 });
+      const it = this.makeItem({ baseId: 'compass', rarity: 'rare', level: p.level });
+      items.push({ item: it, price: Math.round(it.value * 1.4) });
+    } else if (type === 'bookshop') {
+      items.push({ item: this.makeItem({ potion: 'focus' }), price: 80 });
+      items.push({ item: this.makeItem({ potion: 'mana', count: 2 }), price: 70 });
+      items.push({ item: this.makeItem({ material: 'essence', count: 3 }), price: 140 });
+    } else if (type === 'fletcher') {
+      for (const id of ['woodbow', 'hunterbow', 'crossbow', 'longbow', 'shadowbow']) {
+        const it = this.makeItem({ baseId: id, rarity: 'rare', level: p.level });
+        items.push({ item: it, price: Math.round(it.value * 1.4) });
+      }
+      items.push({ item: this.makeItem({ material: 'leather', count: 3 }), price: 35 });
     } else if (type === 'faction') {
       const friendly = FACTIONS.filter((f) => this.isFactionFriendly(f.id));
       if (!friendly.length) return [];
@@ -1467,6 +1532,22 @@ export class Game {
       }
     }
     return items;
+  }
+
+  buyPlot(plot) {
+    const p = this.player;
+    if (!plot) return false;
+    if (plot.owned) { this.ui.toast('You already own this plot.', 'bad'); return false; }
+    if (p.gold < plot.price) { this.ui.toast(`This plot costs ${plot.price}g. You have ${p.gold}g.`, 'bad'); return false; }
+    p.gold -= plot.price;
+    plot.owned = true;
+    this.world.buildPlotHouse(plot);
+    this.audio.sfx('coin');
+    this.addParticleExplosion((plot.x + plot.w / 2) * TILE, (plot.y + plot.h / 2) * TILE, '#f0d060', 40);
+    this.ui.toast(`Bought ${plot.name}. A house rises on it.`, 'good');
+    this.ui.refreshHUD();
+    this.save();
+    return true;
   }
 
   buyItem(shopItem) {
@@ -1695,6 +1776,7 @@ export class Game {
         bossRecords: Object.fromEntries(Object.entries(this.bossRecords).map(([k, v]) => [k, { defeated: v.defeated, respawn: v.respawn }])),
         time: this.time, timeOfDay: this.timeOfDay,
         sanctum: this.world.sanctum ? this.world.sanctum.unlocked : false,
+        plots: this.world.plots.filter((q) => q.owned).map((q) => q.id),
       };
       localStorage.setItem(SAVE_KEY, JSON.stringify(data));
       this.lastSave = Date.now();
@@ -1715,6 +1797,7 @@ export class Game {
       if (!d || !d.classId) return false;
       this.rng = mulberry32(d.seed);
       this.world = new World(d.seed);
+      this.world.restorePlots(d.plots);
       this.seed = d.seed;
       this.player = new Player(this, d.classId);
       this.enemies = [];

@@ -67,6 +67,37 @@ export const REALMS = [
 // fx / fy are fractions of the region; ox / oy are tile offsets inside it.
 // =====================================================================
 export const LOCATIONS = [
+  // ---- the five trade towns (built by src/world.js from src/d_towns.js) ----
+  {
+    id: 'oakhaven', name: 'Oakhaven', realm: 'eternal_kingdom', biome: 0, kind: 'town',
+    fx: 0.72, fy: 0.62, desc: 'A market town under the old oaks. Herbs, cloth and quiet money.',
+    enemies: [], npcs: ['alchemist', 'tailor', 'bookseller', 'herbalist', 'oak_guard', 'oak_bard'],
+    resource: 'Herbs, cloth, books', secret: 'The alchemist buys marsh herbs at twice the price and asks nothing.',
+  },
+  {
+    id: 'mirefall', name: 'Mirefall', realm: 'cursed_marsh', biome: 1, kind: 'town',
+    fx: 0.3, fy: 0.66, desc: 'A swamp trading post on stilts. Poison, relics and old debts.',
+    enemies: [], npcs: ['curio', 'apothecary', 'ferryman', 'mire_innkeep', 'mire_smith', 'mire_witch'],
+    resource: 'Poison, relics, reed rope', secret: 'The ferryman will not cross the water after dark, and will not say why.',
+  },
+  {
+    id: 'sunspire', name: 'Sunspire Bazaar', realm: 'golden_expanse', biome: 2, kind: 'town',
+    fx: 0.74, fy: 0.34, desc: 'A desert bazaar of awnings and glass. Everything has two prices.',
+    enemies: [], npcs: ['jeweler', 'caravan', 'saltmonger', 'stablehand', 'sun_smith', 'sun_guard'],
+    resource: 'Glass, gems, water', secret: 'The caravan master keeps a map of the dunes that is always one dune out of date.',
+  },
+  {
+    id: 'winterhearth', name: 'Winterhearth', realm: 'frostpeak', biome: 3, kind: 'town',
+    fx: 0.34, fy: 0.7, desc: 'A hold of stone and fur. The forge never goes out, and neither does the watch.',
+    enemies: [], npcs: ['frost_smith', 'furrier', 'hearth_innkeep', 'hearth_healer', 'ice_trader', 'hearth_guard'],
+    resource: 'Frostiron, fur, ice', secret: 'The long hearth is fed from a fire that was lit before the hold was built.',
+  },
+  {
+    id: 'cinderhold', name: 'Cinderhold', realm: 'demon_realm', biome: 4, kind: 'town',
+    fx: 0.7, fy: 0.66, desc: 'A forge town on the edge of the lava. Weapons, ember glass and hard bargains.',
+    enemies: [], npcs: ['cinder_smith', 'glasswright', 'slag_innkeep', 'cinder_healer', 'ember_broker', 'cinder_guard'],
+    resource: 'Ember glass, steel, ash', secret: 'The barracks has a door that opens onto a tunnel that is not on any map.',
+  },
   {
     id: 'greenheart', name: 'Greenheart Village', realm: 'eternal_kingdom', biome: 0, kind: 'village',
     atVillage: true, fx: 0.3, fy: 0.36,

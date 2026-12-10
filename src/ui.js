@@ -1149,6 +1149,37 @@ export class UI {
     wrap.querySelectorAll('[data-opt]').forEach((b) => b.addEventListener('click', () => opts[Number(b.dataset.opt)].act()));
   }
 
+  plotDialog(plot) {
+    this.closePanels();
+    const g = this.game;
+    const can = g.player.gold >= plot.price;
+    const opts = [];
+    if (!plot.owned) {
+      opts.push({
+        label: can ? `Buy the plot (${plot.price}g)` : `Need ${plot.price}g — you have ${g.player.gold}g`,
+        act: () => { if (g.buyPlot(plot)) this.closePanels(); },
+      });
+    }
+    opts.push({ label: 'Leave', act: () => this.closePanels() });
+    const wrap = document.createElement('div');
+    wrap.className = 'panel-wrap';
+    wrap.innerHTML = `<div class="panel dlg">
+      <div class="panel-body">
+        <div class="speaker"><div class="sp-face">🏷</div>
+          <div><div class="sp-name">${plot.name}</div><div class="sp-role">${plot.townName} · building plot</div></div>
+          <button class="x" data-close="1" style="margin-left:auto;background:none;border:1px solid #3a362e;color:#a09a88;width:28px;height:28px">✕</button>
+        </div>
+        <div class="sp-text">“A marked lot in ${plot.townName}. Buy it and a house goes up: a roof, a door, and a place that is yours.”</div>
+        <div class="opts">${opts.map((o, i) => `<button class="opt" data-opt="${i}">${o.label}</button>`).join('')}</div>
+      </div></div>`;
+    this.el.overlays.appendChild(wrap);
+    this.el.overlays.style.pointerEvents = 'auto';
+    this.activePanel = 'dialogue';
+    this.game.paused = true;
+    wrap.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => this.closePanels()));
+    wrap.querySelectorAll('[data-opt]').forEach((b) => b.addEventListener('click', () => opts[Number(b.dataset.opt)].act()));
+  }
+
   healerDialog(npc) { this.openDialogue(npc); }
   innDialog(npc) { this.openDialogue(npc); }
 }

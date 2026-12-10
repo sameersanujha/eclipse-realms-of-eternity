@@ -2,6 +2,7 @@ import {
   TILE, WORLD_W, WORLD_H, REGION_W, REGION_H, T, TILEDEF, BIOMES,
 } from './data.js';
 import { mulberry32, fbm, hash2, clamp, randInt, rand, pick } from './utils.js';
+import { TOWNS } from './d_towns.js';
 
 const VILLAGE = { x: 17, y: 24, w: 17, h: 14 };
 
@@ -15,6 +16,8 @@ export class World {
     this.outpost = null;
     this.dungeons = [];
     this.npcs = [];
+    this.towns = [];
+    this.plots = [];
     this.sanctum = null;
     this.bossSpawns = new Map();
     this.generate();
@@ -139,6 +142,7 @@ export class World {
     this.buildOutpost();
     this.buildSanctum();
     this.placeNpcs();
+    this.buildTowns();
   }
 
   buildVillage() {
@@ -166,28 +170,10 @@ export class World {
       for (let ty = v.y + 7; ty <= v.y + 8; ty++) this.setTile(tx, ty, T.PATH);
     }
 
-    const addBuilding = (name, x, y, w, h, doorSide = 's') => {
-      for (let ty = y; ty < y + h; ty++) {
-        for (let tx = x; tx < x + w; tx++) {
-          const edge = tx === x || ty === y || tx === x + w - 1 || ty === y + h - 1;
-          this.setTile(tx, ty, edge ? T.WALL : T.PLANK);
-        }
-      }
-      let door;
-      if (doorSide === 's') door = { x: x + Math.floor(w / 2), y: y + h - 1 };
-      else if (doorSide === 'n') door = { x: x + Math.floor(w / 2), y };
-      else if (doorSide === 'e') door = { x: x + w - 1, y: y + Math.floor(h / 2) };
-      else door = { x, y: y + Math.floor(h / 2) };
-      this.setTile(door.x, door.y, T.PATH);
-      this.setTile(door.x, door.y + 1, T.PATH);
-      this.buildings.push({ name, x, y, w, h, door });
-      return door;
-    };
-
-    addBuilding('The Gilded Lantern (Inn)', v.x + 1, v.y + 2, 6, 5, 's');
-    addBuilding('Ember & Anvil (Smithy)', v.x + 11, v.y + 1, 5, 5, 's');
-    addBuilding('The Copper Purse (Shop)', v.x + 1, v.y + 10, 5, 4, 'n');
-    addBuilding('Chapel of Dawn', v.x + 11, v.y + 10, 5, 4, 'n');
+    this.addBuilding('The Gilded Lantern (Inn)', v.x + 1, v.y + 2, 6, 5, 's');
+    this.addBuilding('Ember & Anvil (Smithy)', v.x + 11, v.y + 1, 5, 5, 's');
+    this.addBuilding('The Copper Purse (Shop)', v.x + 1, v.y + 10, 5, 4, 'n');
+    this.addBuilding('Chapel of Dawn', v.x + 11, v.y + 10, 5, 4, 'n');
 
     // village well and shrine stone
     this.setTile(v.x + 5, v.y + 9, T.ALTAR);
@@ -199,6 +185,139 @@ export class World {
       const ty = v.y + randInt(this.rng, 0, v.h - 1);
       if (this.tileAt(tx, ty) === T.GRASS) this.setTile(tx, ty, T.MUSHROOM);
     }
+  }
+
+  addBuilding(name, x, y, w, h, doorSide = 's') {
+    for (let ty = y; ty < y + h; ty++) {
+      for (let tx = x; tx < x + w; tx++) {
+        const edge = tx === x || ty === y || tx === x + w - 1 || ty === y + h - 1;
+        this.setTile(tx, ty, edge ? T.WALL : T.PLANK);
+      }
+    }
+    let door;
+    if (doorSide === 's') door = { x: x + Math.floor(w / 2), y: y + h - 1 };
+    else if (doorSide === 'n') door = { x: x + Math.floor(w / 2), y };
+    else if (doorSide === 'e') door = { x: x + w - 1, y: y + Math.floor(h / 2) };
+    else door = { x, y: y + Math.floor(h / 2) };
+    this.setTile(door.x, door.y, T.PATH);
+    this.setTile(door.x, door.y + 1, T.PATH);
+    this.buildings.push({ name, x, y, w, h, door });
+    return door;
+  }
+
+  // ---------- towns ----------
+  // One town per realm. Each gets a cleared footprint, a crossroads, its shops,
+  // its NPCs and empty plots the player can buy and build on.
+  buildTowns() {
+    for (const town of TOWNS) {
+      const spot = this.findTownSpot(town);
+      if (!spot) continue;
+      const ox = spot.x, oy = spot.y;
+      const w = town.w, h = town.h;
+
+      // flatten the footprint to grass, keep open water and lava out of it
+      for (let dy = -2; dy <= h + 2; dy++) {
+        for (let dx = -2; dx <= w + 2; dx++) {
+          const tx = ox + dx, ty = oy + dy;
+          if (!this.inBounds(tx, ty)) continue;
+          const t = this.tileAt(tx, ty);
+          if (t === T.WATER || t === T.LAVA || t === T.CHASM) continue;
+          this.setTile(tx, ty, T.GRASS);
+        }
+      }
+      // crossroads
+      for (let dx = 0; dx < w; dx++) {
+        this.setTile(ox + dx, oy + 10, T.PATH);
+        this.setTile(ox + dx, oy + 11, T.PATH);
+      }
+      for (let dy = 0; dy < h; dy++) {
+        this.setTile(ox + 10, oy + dy, T.PATH);
+        this.setTile(ox + 11, oy + dy, T.PATH);
+      }
+      // a road out of town, south
+      for (let dy = h; dy < h + 8; dy++) {
+        this.setTile(ox + 10, oy + dy, T.PATH);
+        this.setTile(ox + 11, oy + dy, T.PATH);
+      }
+
+      for (const b of town.buildings) {
+        this.addBuilding(b.name, ox + b.x, oy + b.y, b.w, b.h, b.door);
+      }
+
+      for (const p of town.plots) {
+        for (let dy = 0; dy < p.h; dy++) {
+          for (let dx = 0; dx < p.w; dx++) this.setTile(ox + p.x + dx, oy + p.y + dy, T.PATH);
+        }
+        this.plots.push({
+          id: p.id, name: p.name, price: p.price, w: p.w, h: p.h,
+          x: ox + p.x, y: oy + p.y, town: town.id, townName: town.name, owned: false,
+        });
+      }
+
+      for (const n of town.npcs) {
+        this.npcs.push({
+          ...n, town: town.id,
+          x: (ox + n.x) * TILE, y: (oy + n.y) * TILE,
+        });
+      }
+
+      this.towns.push({ id: town.id, name: town.name, desc: town.desc, x: ox, y: oy, w, h });
+    }
+  }
+
+  findTownSpot(town) {
+    const biome = BIOMES[town.region];
+    const rx = biome.col * REGION_W, ry = biome.row * REGION_H;
+    const w = town.w, h = town.h;
+    let best = null, bestScore = -1e9;
+    for (let ty = ry + 16; ty <= ry + REGION_H - 16 - h; ty += 3) {
+      for (let tx = rx + 16; tx <= rx + REGION_W - 16 - w; tx += 3) {
+        let solid = 0, water = 0;
+        for (let dy = -1; dy <= h; dy += 2) {
+          for (let dx = -1; dx <= w; dx += 2) {
+            const t = this.tileAt(tx + dx, ty + dy);
+            if (t === T.WATER || t === T.LAVA || t === T.CHASM) water++;
+            else if (this.solidTile(tx + dx, ty + dy)) solid++;
+          }
+        }
+        let clash = 0;
+        for (const d of this.dungeons) {
+          const gx = Math.max(d.x - (tx + w), tx - (d.x + d.w), 0);
+          const gy = Math.max(d.y - (ty + h), ty - (d.y + d.h), 0);
+          clash += Math.max(0, 16 - Math.hypot(gx, gy));
+        }
+        const v = this.village;
+        const vd = Math.hypot(tx + w / 2 - (v.x + v.w / 2), ty + h / 2 - (v.y + v.h / 2));
+        const score = -solid * 2 - water * 5 - clash * 4 + Math.min(vd, 60) * 0.5;
+        if (score > bestScore) { bestScore = score; best = { x: tx, y: ty }; }
+      }
+    }
+    return best;
+  }
+
+  // Raise a small house on a bought plot.
+  buildPlotHouse(plot) {
+    const door = this.addBuilding(`${plot.name} (Your House)`, plot.x, plot.y, plot.w, plot.h, 's');
+    plot.house = door;
+    return door;
+  }
+
+  restorePlots(ids) {
+    if (!Array.isArray(ids)) return;
+    for (const plot of this.plots) {
+      if (ids.includes(plot.id) && !plot.owned) {
+        plot.owned = true;
+        this.buildPlotHouse(plot);
+      }
+    }
+  }
+
+  isTown(x, y) {
+    for (const t of this.towns) {
+      if (x > t.x * TILE - 64 && x < (t.x + t.w) * TILE + 64 &&
+        y > t.y * TILE - 64 && y < (t.y + t.h) * TILE + 64) return t;
+    }
+    return null;
   }
 
   // Find a good coastal clearing and raise the Outpost: a tribal/harbour camp
@@ -442,6 +561,7 @@ export class World {
       if (this.regionAt(tx, ty) !== biomeId) continue;
       if (this.solidTile(tx, ty)) continue;
       if (this.isVillage((tx + 0.5) * TILE, (ty + 0.5) * TILE)) continue;
+      if (this.isTown((tx + 0.5) * TILE, (ty + 0.5) * TILE)) continue;
       if (this.isDungeon(tx, ty)) continue;
       return { x: (tx + 0.5) * TILE, y: (ty + 0.5) * TILE, tx, ty };
     }

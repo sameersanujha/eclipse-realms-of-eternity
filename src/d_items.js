@@ -20,6 +20,18 @@ export const WEAPON_BASES = [
   { id: 'soulreaper', name: 'Soul Reaper', cat: 'scythe', kind: 'heavy', atk: 30, speed: 1.15, range: 80, tier: 4, icon: '🌙', element: 'dark', lifesteal: 0.08 },
   { id: 'demonslayer', name: 'Demon Slayer', cat: 'greatsword', kind: 'melee', atk: 34, speed: 1.3, range: 80, tier: 4, icon: '⚔', element: 'fire' },
   { id: 'godsword', name: 'God Sword', cat: 'greatsword', kind: 'melee', atk: 46, speed: 1.5, range: 92, tier: 5, icon: '✨', element: 'holy', unique: true },
+  { id: 'rapier', name: 'Rapier', cat: 'sword', kind: 'melee', atk: 10, speed: 2.8, range: 54, tier: 2, icon: '🗡', crit: 4 },
+  { id: 'katana', name: 'Katana', cat: 'sword', kind: 'melee', atk: 16, speed: 2.2, range: 58, tier: 3, icon: '⚔', crit: 3 },
+  { id: 'halberd', name: 'Halberd', cat: 'polearm', kind: 'spear', atk: 22, speed: 1.2, range: 96, tier: 3, icon: '🗡' },
+  { id: 'glaive', name: 'Glaive', cat: 'polearm', kind: 'spear', atk: 20, speed: 1.35, range: 92, tier: 3, icon: '🗡' },
+  { id: 'crossbow', name: 'Crossbow', cat: 'bow', kind: 'bow', atk: 15, speed: 1.1, range: 460, tier: 2, icon: '🏹' },
+  { id: 'longbow', name: 'Longbow', cat: 'bow', kind: 'bow', atk: 17, speed: 1.5, range: 480, tier: 3, icon: '🏹' },
+  { id: 'wand', name: 'Oak Wand', cat: 'wand', kind: 'staff', atk: 8, speed: 1.6, range: 380, tier: 1, icon: '🔮', manaRegen: 1 },
+  { id: 'scepter', name: 'Dawn Scepter', cat: 'staff', kind: 'staff', atk: 20, speed: 1.15, range: 430, tier: 4, icon: '🔮', element: 'holy', manaRegen: 3 },
+  { id: 'mace', name: 'Iron Mace', cat: 'heavy', kind: 'heavy', atk: 18, speed: 1.3, range: 58, tier: 2, icon: '🔨' },
+  { id: 'flail', name: 'Chain Flail', cat: 'heavy', kind: 'heavy', atk: 26, speed: 1.0, range: 64, tier: 4, icon: '🔨' },
+  { id: 'twinblades', name: 'Twin Blades', cat: 'dagger', kind: 'dagger', atk: 13, speed: 3.0, range: 46, tier: 3, icon: '⚔' },
+  { id: 'runeblade', name: 'Runeblade', cat: 'sword', kind: 'melee', atk: 28, speed: 1.7, range: 70, tier: 4, icon: '⚔', element: 'void', crit: 5 },
 ];
 export const ARMOR_BASES = [
   { id: 'leather', name: 'Leather Vest', def: 4, hp: 1, tier: 1, icon: '🧥' },
@@ -30,6 +42,14 @@ export const ARMOR_BASES = [
   { id: 'shadow', name: 'Shadow Garb', def: 8, hp: 0, speed: 4, crit: 4, tier: 3, icon: '🥼' },
   { id: 'dragon', name: 'Dragonscale Mail', def: 18, hp: 8, tier: 4, icon: '🛡' },
   { id: 'divine', name: 'Aegis of Dawn', def: 24, hp: 14, tier: 5, icon: '✨' },
+  { id: 'padded', name: 'Padded Coat', def: 3, hp: 1, tier: 1, icon: '🧥' },
+  { id: 'scalemail', name: 'Scale Mail', def: 10, hp: 3, tier: 2, icon: '🛡' },
+  { id: 'magerobe', name: 'Mage Robe', def: 6, mana: 30, tier: 2, icon: '🥼' },
+  { id: 'rangercloak', name: 'Ranger Cloak', def: 7, speed: 3, tier: 2, icon: '🧥' },
+  { id: 'bonemail', name: 'Bone Mail', def: 12, hp: 5, tier: 3, icon: '🛡' },
+  { id: 'frostguard', name: 'Frostguard Plate', def: 16, hp: 6, tier: 4, icon: '🛡' },
+  { id: 'emberweave', name: 'Emberweave Robe', def: 14, hp: 4, mana: 20, tier: 4, icon: '🥼' },
+  { id: 'obsidianplate', name: 'Obsidian Plate', def: 20, hp: 6, speed: -3, tier: 4, icon: '🛡' },
 ];
 export const TRINKET_BASES = [
   { id: 'charm', name: 'Lucky Charm', luck: 6, tier: 1, icon: '🍀' },
@@ -37,6 +57,14 @@ export const TRINKET_BASES = [
   { id: 'sigil', name: 'Mana Sigil', mana: 24, manaRegen: 2, tier: 2, icon: '🔯' },
   { id: 'relic', name: 'Ancient Relic', atk: 3, crit: 4, tier: 3, icon: '🏺' },
   { id: 'godtear', name: "God's Tear", atk: 8, luck: 12, mana: 60, tier: 5, icon: '💧' },
+  { id: 'ring', name: 'Copper Ring', atk: 2, tier: 1, icon: '💍' },
+  { id: 'signet', name: 'Old Signet', def: 2, luck: 3, tier: 2, icon: '💍' },
+  { id: 'talisman', name: 'Bone Talisman', hp: 3, tier: 2, icon: '📿' },
+  { id: 'lantern', name: 'Everlantern', mana: 15, manaRegen: 1, tier: 2, icon: '🏮' },
+  { id: 'compass', name: 'Wayfarer Compass', speed: 4, luck: 4, tier: 3, icon: '🧭' },
+  { id: 'hourglass', name: 'Cracked Hourglass', attackSpeed: 6, tier: 3, icon: '⏳' },
+  { id: 'feather', name: 'Storm Feather', speed: 6, crit: 3, tier: 3, icon: '🪶' },
+  { id: 'idol', name: 'Small Idol', atk: 5, def: 5, hp: 4, tier: 4, icon: '🗿' },
 ];
 export const POTIONS = [
   { id: 'health', name: 'Health Potion', icon: '🧪', color: '#c0303c', desc: 'Restore 40% of max health.', effect: { heal: 0.4 }, tier: 1, price: 40 },
@@ -47,6 +75,14 @@ export const POTIONS = [
   { id: 'speed', name: 'Speed Potion', icon: '⚗', color: '#c8e08a', desc: '+35% movement speed for 30s.', effect: { buff: { speedPct: 0.35 }, duration: 30 }, tier: 2, price: 100 },
   { id: 'critical', name: 'Critical Draught', icon: '⚗', color: '#f0c060', desc: '+25% critical chance for 20s.', effect: { buff: { critBonus: 0.25 }, duration: 20 }, tier: 3, price: 140 },
   { id: 'immortality', name: 'Draught of Immortality', icon: '🍶', color: '#ffe9a8', desc: 'Become immune to damage for 6 seconds.', effect: { buff: { invuln: true }, duration: 6 }, tier: 4, price: 400 },
+  { id: 'antidote', name: 'Bitter Antidote', icon: '🧪', color: '#8ac46a', desc: 'Restore 15% health and steady the blood.', effect: { heal: 0.15 }, tier: 1, price: 55 },
+  { id: 'focus', name: 'Elixir of Focus', icon: '🧪', color: '#6a9ae8', desc: 'Restore 60% of max mana.', effect: { mana: 0.6 }, tier: 2, price: 80 },
+  { id: 'rage', name: 'Rage Draught', icon: '⚗', color: '#e0503a', desc: '+60% attack for 15s.', effect: { buff: { atkPct: 0.6 }, duration: 15 }, tier: 3, price: 160 },
+  { id: 'stoneskin', name: 'Stoneskin Brew', icon: '⚗', color: '#8a8a96', desc: '+80% armor for 25s.', effect: { buff: { defPct: 0.8 }, duration: 25 }, tier: 3, price: 170 },
+  { id: 'haste', name: 'Haste Tonic', icon: '⚗', color: '#c8e08a', desc: '+50% movement speed for 20s.', effect: { buff: { speedPct: 0.5 }, duration: 20 }, tier: 3, price: 150 },
+  { id: 'fortune', name: 'Fortune Flask', icon: '⚗', color: '#8ac46a', desc: '+150% loot chance for 60s.', effect: { buff: { luckPct: 1.5 }, duration: 60 }, tier: 3, price: 190 },
+  { id: 'precision', name: 'Precision Oil', icon: '⚗', color: '#f0c060', desc: '+35% critical chance for 25s.', effect: { buff: { critBonus: 0.35 }, duration: 25 }, tier: 3, price: 180 },
+  { id: 'phoenix', name: 'Phoenix Ember', icon: '🍶', color: '#ffb060', desc: 'Immune to damage for 4 seconds.', effect: { buff: { invuln: true }, duration: 4 }, tier: 4, price: 260 },
 ];
 export const MATERIALS = [
   { id: 'iron', name: 'Iron Shard', icon: '🔩', tier: 1, desc: 'Common metal from broken things.' },
@@ -55,6 +91,12 @@ export const MATERIALS = [
   { id: 'shadow', name: 'Shadow Silk', icon: '🕸', tier: 2, desc: 'Spun from the space between.' },
   { id: 'ember', name: 'Everember', icon: '🔥', tier: 3, desc: 'A fire that never agreed to go out.' },
   { id: 'fragment', name: 'Fragment of Eternity', icon: '💠', tier: 4, desc: 'A shard of the throne itself. The Immortal seeks five.' },
+  { id: 'silver', name: 'Silver Ingot', icon: '🥈', tier: 2, desc: 'Soft metal, bright work.' },
+  { id: 'silk', name: 'Spider Silk', icon: '🧵', tier: 2, desc: 'Stronger than it looks. Softer than it should be.' },
+  { id: 'gemstone', name: 'Cut Gemstone', icon: '💎', tier: 3, desc: 'A stone with a good angle and a better price.' },
+  { id: 'herb', name: 'Marsh Herb', icon: '🌿', tier: 1, desc: 'Bitter, useful, and always damp.' },
+  { id: 'leather', name: 'Cured Leather', icon: '🟫', tier: 1, desc: 'Hide that has agreed to be useful.' },
+  { id: 'emberglass', name: 'Ember Glass', icon: '🟠', tier: 3, desc: 'Glass poured while the lava was still talking.' },
 ];
 
 export const RARITIES = [
