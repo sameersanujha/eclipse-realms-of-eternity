@@ -35,7 +35,15 @@ ui.closePanels = () => { worldMap.close(); closePanelsBase(); };
 // each from assets/characters/{enemies,bosses,npcs}/<name>.png. Rendering itself
 // is unchanged: anything missing falls back to the old sprite.
 const baseSprite = renderer.sprite.bind(renderer);
-renderer.playerSprite = (p) => heroFrame(p.classId, heroAnimState(p)) || p.classId;
+// Hero art must stay sharp. The state frame packs are about 40 px tall, so they
+// blur when drawn at game size; skip anything under HD_FRAME_MIN and draw the HD
+// class sprite (assets/sprites/<hero>.png) instead. A sharper frame pack turns
+// the animation back on with no other change.
+const HD_FRAME_MIN = 96;
+renderer.playerSprite = (p) => {
+  const frame = heroFrame(p.classId, heroAnimState(p));
+  return frame && frame.naturalHeight >= HD_FRAME_MIN ? frame : p.classId;
+};
 renderer.sprite = (key) => (key instanceof HTMLImageElement
   ? (key.complete && key.naturalWidth ? key : null)
   : (unitFrame(key) || baseSprite(key)));
