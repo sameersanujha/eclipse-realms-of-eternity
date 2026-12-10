@@ -40,9 +40,22 @@ const baseSprite = renderer.sprite.bind(renderer);
 // class sprite (assets/sprites/<hero>.png) instead. A sharper frame pack turns
 // the animation back on with no other change.
 const HD_FRAME_MIN = 96;
+// The class sheet drifted by one slot from SPEARMAN on, so each of those files
+// holds the art of the class before it (assets/sprites/archer.png shows the
+// spearman, and so on). Point each class at the file that really shows it;
+// a proper re-slice makes this table unnecessary.
+const HERO_SPRITE_ALIAS = {
+  spearman: 'archer',
+  archer: 'healer',
+  healer: 'assassin',
+  assassin: 'paladin',
+  paladin: 'immortal',
+  immortal: 'immortal',
+};
 renderer.playerSprite = (p) => {
   const frame = heroFrame(p.classId, heroAnimState(p));
-  return frame && frame.naturalHeight >= HD_FRAME_MIN ? frame : p.classId;
+  if (frame && frame.naturalHeight >= HD_FRAME_MIN) return frame;
+  return HERO_SPRITE_ALIAS[p.classId] || p.classId;
 };
 renderer.sprite = (key) => (key instanceof HTMLImageElement
   ? (key.complete && key.naturalWidth ? key : null)
