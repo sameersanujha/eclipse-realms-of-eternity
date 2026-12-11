@@ -1,8 +1,8 @@
-const CACHE = 'eclipse-v21';
+const CACHE = 'eclipse-v22';
 const ASSETS = [
   './', './index.html', './manifest.json',
   './css/style.css',
-  './src/main.js','./src/item_factory.js','./src/game.js','./src/entities.js','./src/ui.js','./src/render.js','./src/world.js','./src/data.js','./src/d_core.js','./src/d_biomes.js','./src/d_enemies.js','./src/d_abilities.js','./src/d_classes.js','./src/d_classes_a.js','./src/d_classes_b.js','./src/d_items.js','./src/d_bosses.js','./src/d_quests.js','./src/d_skills.js','./src/d_rarities.js','./src/audio.js','./src/utils.js','./src/hero-anim.js','./src/item-art.js','./src/tileart.js','./src/town_art.js','./src/cave_art.js','./src/outpost_art.js','./src/hero-select.js','./src/hs-art.js','./src/hs-frame.js','./src/hs-style.js','./src/immortal.js',
+  './src/main.js','./src/item_factory.js','./src/game.js','./src/entities.js','./src/ui.js','./src/render.js','./src/world.js','./src/data.js','./src/d_core.js','./src/d_biomes.js','./src/d_enemies.js','./src/d_abilities.js','./src/d_classes.js','./src/d_classes_a.js','./src/d_classes_b.js','./src/d_items.js','./src/d_bosses.js','./src/d_quests.js','./src/d_skills.js','./src/d_rarities.js','./src/audio.js','./src/utils.js','./src/hero-anim.js','./src/item-art.js','./src/tileart.js','./src/town_art.js','./src/town_plan.js','./src/cave_art.js','./src/outpost_art.js','./src/hero-select.js','./src/hs-art.js','./src/hs-frame.js','./src/hs-style.js','./src/immortal.js',
   './assets/sprites/source.png',
   './assets/cave.webp','./assets/ground_tiles.webp','./assets/nature_trees.webp','./assets/menu-bg.jpg',
   './assets/towns/oakhaven.webp','./assets/towns/mirefall.webp','./assets/towns/sunspire.webp','./assets/towns/winterhearth.webp','./assets/towns/cinderhold.webp',
