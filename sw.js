@@ -1,4 +1,4 @@
-const CACHE = 'eclipse-v20';
+const CACHE = 'eclipse-v21';
 const ASSETS = [
   './', './index.html', './manifest.json',
   './css/style.css',
@@ -6,6 +6,7 @@ const ASSETS = [
   './assets/sprites/source.png',
   './assets/cave.webp','./assets/ground_tiles.webp','./assets/nature_trees.webp','./assets/menu-bg.jpg',
   './assets/towns/oakhaven.webp','./assets/towns/mirefall.webp','./assets/towns/sunspire.webp','./assets/towns/winterhearth.webp','./assets/towns/cinderhold.webp',
+  './assets/buildings/b1.webp','./assets/buildings/b2.webp','./assets/buildings/b3.webp','./assets/buildings/b4.webp','./assets/buildings/b5.webp','./assets/buildings/b6.webp','./assets/buildings/b7.webp',
 ];
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
