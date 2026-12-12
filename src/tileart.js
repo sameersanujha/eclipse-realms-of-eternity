@@ -313,6 +313,26 @@ function rebuild(renderer) {
   }
 }
 
+// Trees and rocks are taller than one tile. The base renderer draws them in
+// the same row loop as the ground, so the next row covers their lower half.
+// This second pass puts every prop back on top and keeps the canopies whole.
+function drawPropsAgain(ctx, renderer, game, viewX, viewY, halfW, halfH) {
+  if (!renderer.propCache || !renderer.propCache.size || !game.world) return;
+  const world = game.world;
+  const x0 = Math.floor(viewX / TILE) - 1, x1 = Math.ceil((viewX + halfW * 2) / TILE) + 1;
+  const y0 = Math.floor(viewY / TILE) - 1, y1 = Math.ceil((viewY + halfH * 2) / TILE) + 1;
+  for (let ty = y0; ty <= y1; ty++) {
+    for (let tx = x0; tx <= x1; tx++) {
+      if (tx < 0 || ty < 0 || tx >= 2000 || ty >= 1200) continue;
+      const t = world.tileAt(tx, ty);
+      const list = renderer.propCache.get(t);
+      if (!list) continue;
+      const v = Math.floor(4 * hash2(tx, ty, world.seed)) % 4;
+      ctx.drawImage(list[v], tx * TILE, ty * TILE);
+    }
+  }
+}
+
 // Wrap drawTiles: once the tree sheet has decoded, swap in the painted ground + trees.
 const original = Renderer.prototype.drawTiles;
 Renderer.prototype.drawTiles = function drawTilesPainted(...args) {
@@ -321,7 +341,9 @@ Renderer.prototype.drawTiles = function drawTilesPainted(...args) {
     this.__tileart = true;
   }
   const r = original.apply(this, args);
+  drawPropsAgain(args[0], this, args[1], args[2], args[3], args[4], args[5]);
   drawCaves(args[0], args[1], args[2], args[3], args[4], args[5]);
   drawOutpost(args[0], args[1]);
   return r;
 };
+
