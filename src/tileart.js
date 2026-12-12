@@ -1,27 +1,20 @@
 // ===========================================================================
-// ECLIPSE — painted tileset ground + nature
-// Ground tiles come from assets/ground_tiles.webp (256x256 atlas: 32 tile types
-// x 2 variants, 32px cells, 8 columns). Trees come from assets/nature_trees.webp
-// (4 x 32px transparent sprites: green, dark, autumn, bush).
-// Props keep their shapes; the ground and the forests become the new artwork.
+// ECLIPSE — painted ground + nature
+// The ground is painted in src/paint_ground.js, tile by tile, in the warm
+// colours of the town paintings. The old ground atlas is no longer used.
+// Trees come from assets/nature_trees.webp (4 x 32px transparent sprites:
+// green, dark, autumn, bush). Props keep their shapes and get the same warmth.
 // ===========================================================================
 import { T, TILE } from './data.js';
 import { Renderer } from './render.js';
 import { OUTPOST_ATLAS, OUTPOST_RECTS } from './outpost_art.js';
 import { CAVE_ATLAS, CAVE_TILE_RECTS, CAVE_PROP_RECTS } from './cave_art.js';
 import { hash2 } from './utils.js';
+import { paintedGround } from './paint_ground.js';
 
-export const GROUND_ATLAS = 'assets/ground_tiles.webp';
 export const NATURE_ATLAS = 'assets/nature_trees.webp';
-const COLS = 8;
-const VARIANTS = 2;
 
-let groundReady = false;
 let natureReady = false;
-const groundImg = new Image();
-groundImg.onload = () => { groundReady = true; };
-groundImg.onerror = () => { groundReady = false; };
-groundImg.src = GROUND_ATLAS;
 const natureImg = new Image();
 natureImg.onload = () => { natureReady = true; };
 natureImg.onerror = () => { natureReady = false; };
@@ -229,22 +222,66 @@ function drawOutpost(ctx, game) {
   ctx.restore();
 }
 
-function groundCanvas(tile, variant) {
-  const c = document.createElement('canvas');
-  c.width = c.height = TILE;
-  const g = c.getContext('2d');
-  const ci = tile * VARIANTS + (variant % VARIANTS);
-  g.imageSmoothingEnabled = false;
-  g.drawImage(groundImg, (ci % COLS) * TILE, Math.floor(ci / COLS) * TILE, TILE, TILE, 0, 0, TILE, TILE);
-  return c;
-}
+// The ground is painted in paint_ground.js, not copied from the old atlas.
+// The atlas file is no longer read; only the tree sheet is still a picture.
+const TREE_SIZE = 44; // a little bigger than a tile, so woods read as lush
 
 function natureCanvas(index) {
   const c = document.createElement('canvas');
-  c.width = c.height = TILE;
+  c.width = c.height = TREE_SIZE;
   const g = c.getContext('2d');
   g.imageSmoothingEnabled = true;
-  g.drawImage(natureImg, index * TILE, 0, TILE, TILE, 0, 0, TILE, TILE);
+  // Soft shadow under the canopy, then the sprite, then a warm sunlit tint.
+  g.globalAlpha = 0.22;
+  g.fillStyle = '#241a0c';
+  g.beginPath();
+  g.ellipse(TREE_SIZE / 2, TREE_SIZE - 5, 10, 3.5, 0, 0, Math.PI * 2);
+  g.fill();
+  g.globalAlpha = 1;
+  g.drawImage(natureImg, index * TILE, 0, TILE, TILE, 2, 8, TREE_SIZE - 4, TREE_SIZE - 8);
+  g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = 'rgba(255,214,132,0.16)';
+  g.fillRect(0, 0, TREE_SIZE, TREE_SIZE);
+  g.fillStyle = 'rgba(96,70,28,0.10)';
+  g.fillRect(0, 0, TREE_SIZE, TREE_SIZE);
+  g.globalCompositeOperation = 'source-over';
+  return c;
+}
+
+// Warm every prop that the base renderer painted in the old cool colours.
+function warmCanvas(c) {
+  const g = c.getContext('2d');
+  g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = 'rgba(255,198,120,0.16)';
+  g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = 'rgba(120,78,30,0.10)';
+  g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'source-over';
+  return c;
+}
+
+// A warm stone wall: courses of tan blocks, cream mortar, sun on the top edge.
+function wallCanvas(variant) {
+  const c = document.createElement('canvas');
+  c.width = c.height = TILE;
+  const g = c.getContext('2d');
+  const tones = ['#b3956a', '#a3855a', '#c4a678', '#96794f'];
+  g.fillStyle = '#5d4a30';
+  g.fillRect(0, 0, TILE, TILE);
+  const rows = 4;
+  const rh = TILE / rows;
+  for (let r = 0; r < rows; r++) {
+    const off = (r % 2) * 6 + variant * 2;
+    for (let x = -off; x < TILE; x += 11) {
+      const tone = tones[(r * 3 + Math.abs(x) + variant) % tones.length];
+      g.fillStyle = tone;
+      g.fillRect(x + 1, r * rh + 1, 9, rh - 2);
+      g.fillStyle = 'rgba(255,238,200,0.30)';
+      g.fillRect(x + 1, r * rh + 1, 9, 1);
+      g.fillStyle = 'rgba(60,42,22,0.28)';
+      g.fillRect(x + 1, r * rh + rh - 2, 9, 1);
+    }
+  }
   return c;
 }
 
@@ -252,25 +289,34 @@ function rebuild(renderer) {
   const map = new Map();
   for (let tile = 0; tile < 32; tile++) {
     const variants = [];
-    for (let v = 0; v < 4; v++) variants.push(groundCanvas(tile, v));
+    for (let v = 0; v < 4; v++) variants.push(paintedGround(tile, v));
     map.set(tile, variants);
   }
   renderer.tileCache = map;
 
-  if (natureReady && renderer.propCache) {
+  if (renderer.propCache) {
     const green = [natureCanvas(0), natureCanvas(1), natureCanvas(0), natureCanvas(3)];
     const dark = [natureCanvas(1), natureCanvas(0), natureCanvas(1), natureCanvas(1)];
     const autumn = [natureCanvas(2), natureCanvas(2), natureCanvas(3), natureCanvas(2)];
     renderer.propCache.set(T.TREE, green);
     renderer.propCache.set(T.PINE, dark);
     if (renderer.propCache.has(T.DEADTREE)) renderer.propCache.set(T.DEADTREE, autumn);
+
+    // Walls and the other baked props join the same warm palette.
+    if (renderer.propCache.has(T.WALL)) {
+      renderer.propCache.set(T.WALL, [wallCanvas(0), wallCanvas(1), wallCanvas(2), wallCanvas(3)]);
+    }
+    for (const [key, list] of renderer.propCache) {
+      if (key === T.TREE || key === T.PINE || key === T.DEADTREE || key === T.WALL) continue;
+      for (const c of list) warmCanvas(c);
+    }
   }
 }
 
-// Wrap drawTiles: once the artwork has decoded, swap in the painted ground + trees.
+// Wrap drawTiles: once the tree sheet has decoded, swap in the painted ground + trees.
 const original = Renderer.prototype.drawTiles;
 Renderer.prototype.drawTiles = function drawTilesPainted(...args) {
-  if (!this.__tileart && groundReady && natureReady) {
+  if (!this.__tileart && natureReady) {
     rebuild(this);
     this.__tileart = true;
   }
