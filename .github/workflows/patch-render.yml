@@ -1,0 +1,34 @@
+name: patch-render
+on:
+  push:
+    paths:
+      - .github/workflows/patch-render.yml
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Apply the two render.js edits
+        run: |
+          python3 - <<'PY'
+          p = 'src/render.js'
+          s = open(p).read()
+          a = 'import{TILE,TILEDEF,T,BIOMES,ELEMENT_COLORS}from"./data.js"'
+          b = 'import{TILE,WORLD_W,WORLD_H,TILEDEF,T,BIOMES,ELEMENT_COLORS}from"./data.js"'
+          c = 'if(t<0||e<0||t>=200||e>=120)continue;'
+          d = 'if(t<0||e<0||t>=WORLD_W||e>=WORLD_H)continue;'
+          assert s.count(a) == 1, 'import not found'
+          assert s.count(c) == 1, 'cull not found'
+          open(p, 'w').write(s.replace(a, b).replace(c, d))
+          PY
+      - name: Commit the fix
+        run: |
+          git config user.name "eclipse-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add src/render.js
+          git commit -m "Fix the tile draw bounds so the whole 1100x660 world draws"
+          git push origin HEAD:main
