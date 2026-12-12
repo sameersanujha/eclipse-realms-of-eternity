@@ -30,15 +30,17 @@ const REALM_RECTS = {
 };
 
 // Terrain character per realm, used to pick the drawn features.
+// The warm palette of the painted towns: olive gold grass, sunlit dirt,
+// weathered stone. The same colours are used for the ground under the hero.
 const TERRAIN = {
-  eternal_kingdom: { fill: '#b9c79a', ink: '#5d6b3f', type: 'forest' },
-  frostpeak: { fill: '#dfe7ea', ink: '#6c7d86', type: 'snow' },
-  golden_expanse: { fill: '#e3cd97', ink: '#9c7f42', type: 'desert' },
-  dragons_domain: { fill: '#cdb894', ink: '#7a6038', type: 'volcanic' },
-  undead_lands: { fill: '#c9c6ba', ink: '#6b6a5e', type: 'dead' },
-  cursed_marsh: { fill: '#b4bc94', ink: '#5a6440', type: 'swamp' },
-  demon_realm: { fill: '#d9a98f', ink: '#8d4c33', type: 'hell' },
-  void_realm: { fill: '#c9c0d8', ink: '#63597a', type: 'void' },
+  eternal_kingdom: { fill: '#a9c07a', ink: '#586a38', type: 'forest' },
+  frostpeak: { fill: '#e3e7dd', ink: '#6f7e88', type: 'snow' },
+  golden_expanse: { fill: '#e3c994', ink: '#9c7c42', type: 'desert' },
+  dragons_domain: { fill: '#c2a97c', ink: '#7a6038', type: 'volcanic' },
+  undead_lands: { fill: '#c4bda6', ink: '#6b6650', type: 'dead' },
+  cursed_marsh: { fill: '#9aa96f', ink: '#55613a', type: 'swamp' },
+  demon_realm: { fill: '#cf9a7c', ink: '#8d4c33', type: 'hell' },
+  void_realm: { fill: '#b7aecd', ink: '#5f567a', type: 'void' },
 };
 
 const KIND_LABEL = {
@@ -490,9 +492,9 @@ export class WorldMap {
     const g = c.getContext('2d');
     const rnd = makeRng(20260101);
     const base = g.createLinearGradient(0, 0, MAP_W, MAP_H);
-    base.addColorStop(0, '#efe0bc');
-    base.addColorStop(0.5, '#e8d5ac');
-    base.addColorStop(1, '#dcc79a');
+    base.addColorStop(0, '#f1e2bc');
+    base.addColorStop(0.5, '#e9d6aa');
+    base.addColorStop(1, '#dcc496');
     g.fillStyle = base;
     g.fillRect(0, 0, MAP_W, MAP_H);
 
@@ -581,9 +583,10 @@ export class WorldMap {
 
       ctx.save();
       this._pathShape(ctx, pts);
-      ctx.fillStyle = hexToRgba(t.fill, 0.34);
+      ctx.fillStyle = hexToRgba(t.fill, 0.44);
       ctx.fill();
       ctx.clip();
+      this._paintWash(ctx, rect, t);
       this._terrainFeatures(ctx, realm, rect, t);
       ctx.restore();
 
@@ -628,6 +631,22 @@ export class WorldMap {
 
       this.hits.push({ id: realm.id, realm, x: bx, y: by + 15, r: Math.max(40, w / 2), kind: 'realm' });
     }
+  }
+
+  // Soft painted patches, so a realm reads as a hand-painted wash and not as
+  // one flat colour.
+  _paintWash(ctx, rect, t) {
+    const rnd = makeRng(rect.w * 977 + rect.h * 31 + rect.x);
+    for (let i = 0; i < 90; i++) {
+      const x = rect.x + rnd() * rect.w, y = rect.y + rnd() * rect.h;
+      const r = 10 + rnd() * 42;
+      ctx.globalAlpha = 0.05 + rnd() * 0.09;
+      ctx.fillStyle = rnd() > 0.45 ? t.fill : t.ink;
+      ctx.beginPath();
+      ctx.ellipse(x, y, r, r * (0.45 + rnd() * 0.5), rnd() * Math.PI, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
   }
 
   _terrainFeatures(ctx, realm, rect, t) {
