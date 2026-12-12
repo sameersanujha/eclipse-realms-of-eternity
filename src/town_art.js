@@ -14,6 +14,21 @@ import { TILE, T } from './data.js';
 import { Renderer } from './render.js';
 import { TOWN_BY_ID } from './d_towns.js';
 import { BUILDING_IDS, planTown } from './town_plan.js';
+import { World } from './world.js';
+import { planWorldBuildings } from './world_buildings.js';
+import { updateDoorLore } from './door_lore.js';
+
+// ---------- buildings in the open world ----------
+// world.js builds the towns, the village and the outpost. A few dozen more
+// houses, farms and ruins stand in the wilds, so the map is not empty between
+// the towns. The planner runs once per world, straight after the world is
+// built, and it is seeded, so the layout is the same on every visit.
+const originalGenerate = World.prototype.generate;
+World.prototype.generate = function generateWithWorldBuildings(...args) {
+  const r = originalGenerate.apply(this, args);
+  this.worldBuildings = planWorldBuildings(this);
+  return r;
+};
 
 const TOWN_IDS = ['oakhaven', 'mirefall', 'sunspire', 'winterhearth', 'cinderhold'];
 const FADE = 16; // soft border in pixels, so the picture blends into the world
@@ -136,9 +151,43 @@ function drawTownArt(ctx, game, viewX, viewY, halfW, halfH) {
   ctx.imageSmoothingEnabled = smooth;
 }
 
+
+// ---------- buildings in the open world ----------
+// world_buildings.js places them and gives each one an art id (b1..b7). They
+// are drawn the same way as the town houses: a soft shadow, then the picture,
+// so a lone farm in the wilds looks like the houses inside a town.
+function drawWorldBuildingArt(ctx, game, viewX, viewY, halfW, halfH) {
+  const world = game && game.world;
+  const list = world && world.buildings;
+  if (!ctx || !list || !list.length) return;
+  const vx0 = viewX - TILE, vy0 = viewY - TILE;
+  const vx1 = viewX + (halfW || 0) * 2 + TILE, vy1 = viewY + (halfH || 0) * 2 + TILE;
+  const smooth = ctx.imageSmoothingEnabled;
+  ctx.imageSmoothingEnabled = true;
+  for (const b of list) {
+    if (!b.world || !b.art) continue;
+    const rec = buildingImages.get(b.art);
+    if (!rec || !rec.ready) continue;
+    const w = b.w * TILE, h = b.h * TILE;
+    const x = b.x * TILE + w / 2, y = b.y * TILE + h * 0.18;
+    if (vx1 && (x - w > vx1 || x + w < vx0 || y + h < vy0 || y > vy1)) continue;
+    ctx.save();
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.ellipse(x, y + h * 0.92, w * 0.44, Math.max(4, h * 0.07), 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.drawImage(rec.img, x - w / 2, y, w, h);
+  }
+  ctx.imageSmoothingEnabled = smooth;
+}
+
 const original = Renderer.prototype.drawTiles;
 Renderer.prototype.drawTiles = function drawTilesWithTowns(...args) {
   const r = original.apply(this, args);
   drawTownArt(args[0], args[1], args[2], args[3], args[4], args[5]);
+  drawWorldBuildingArt(args[0], args[1], args[2], args[3], args[4], args[5]);
+  updateDoorLore(args[1]);
   return r;
 };
