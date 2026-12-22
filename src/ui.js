@@ -1204,7 +1204,7 @@ export class UI {
     this.closePanels();
     const glyph = {
       cottage: '🏠', farm: '🌾', barn: '🌾', tower: '🗼', mill: '🌬', shrine: '⛩',
-      smithy: '🔨', ruin: '🏚', hermit: '🛆', hamlet: '🏘',
+      smithy: '🔨', ruin: '🏚', hermit: '🛖', hamlet: '🏘',
     }[b.type] || '🏠';
     const wrap = document.createElement('div');
     wrap.className = 'panel-wrap';
