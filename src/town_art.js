@@ -17,6 +17,8 @@ import { BUILDING_IDS, planTown } from './town_plan.js';
 import { World } from './world.js';
 import { planWorldBuildings } from './world_buildings.js';
 import { updateDoorLore } from './door_lore.js';
+import { drawLitWindows, buildingSeed } from './town_life.js';
+import { hash2 } from './utils.js';
 
 // ---------- buildings in the open world ----------
 // world.js builds the towns, the village and the outpost. A few dozen more
@@ -131,6 +133,7 @@ function drawBuildingArt(ctx, game, t, vx0, vy0, vx1, vy1) {
     ctx.fill();
     ctx.restore();
     ctx.drawImage(rec.img, x - w / 2, y, w, h);
+    drawLitWindows(ctx, game, x - w / 2, y, w, h, buildingSeed(x, y));
   }
 }
 
@@ -156,7 +159,9 @@ function drawTownArt(ctx, game, viewX, viewY, halfW, halfH) {
 // world_buildings.js places them and gives each one an art id (b1..b7). They
 // are drawn the same way as the town houses: a soft shadow, then the picture,
 // so a lone farm in the wilds looks like the houses inside a town.
-function drawWorldBuildingArt(ctx, game, viewX, viewY, halfW, halfH) {
+const GROUND_BY_REGION = [T.GRASS, T.DARKGRASS, T.SAND, T.SNOW, T.SCORCHED, T.DEADGRASS, T.CLOUD, T.VOIDSTONE];
+
+function drawWorldBuildingArt(ctx, game, viewX, viewY, halfW, halfH, renderer) {
   const world = game && game.world;
   const list = world && world.buildings;
   if (!ctx || !list || !list.length) return;
@@ -169,16 +174,31 @@ function drawWorldBuildingArt(ctx, game, viewX, viewY, halfW, halfH) {
     const rec = buildingImages.get(b.art);
     if (!rec || !rec.ready) continue;
     const w = b.w * TILE, h = b.h * TILE;
-    const x = b.x * TILE + w / 2, y = b.y * TILE + h * 0.18;
+    const x = b.x * TILE + w / 2, y = b.y * TILE;
     if (vx1 && (x - w > vx1 || x + w < vx0 || y + h < vy0 || y > vy1)) continue;
+    // paint out the wall-tile bricks under the footprint before the picture
+    if (renderer && renderer.tileCache) {
+      const ground = GROUND_BY_REGION[world.regionAt(b.x, b.y)] || T.GRASS;
+      const tiles = renderer.tileCache.get(ground);
+      if (tiles) {
+        for (let ty = b.y; ty < b.y + b.h; ty++) {
+          for (let tx = b.x; tx < b.x + b.w; tx++) {
+            if (b.door && tx === b.door.x && ty === b.door.y) continue;
+            const img = tiles[Math.floor(4 * hash2(tx, ty, world.seed)) % 4];
+            if (img) ctx.drawImage(img, tx * TILE, ty * TILE);
+          }
+        }
+      }
+    }
     ctx.save();
     ctx.globalAlpha = 0.22;
     ctx.fillStyle = '#000';
     ctx.beginPath();
-    ctx.ellipse(x, y + h * 0.92, w * 0.44, Math.max(4, h * 0.07), 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y + h - 2, w * 0.44, Math.max(4, h * 0.07), 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
     ctx.drawImage(rec.img, x - w / 2, y, w, h);
+    drawLitWindows(ctx, game, x - w / 2, y, w, h, buildingSeed(b.x, b.y));
   }
   ctx.imageSmoothingEnabled = smooth;
 }
@@ -187,7 +207,7 @@ const original = Renderer.prototype.drawTiles;
 Renderer.prototype.drawTiles = function drawTilesWithTowns(...args) {
   const r = original.apply(this, args);
   drawTownArt(args[0], args[1], args[2], args[3], args[4], args[5]);
-  drawWorldBuildingArt(args[0], args[1], args[2], args[3], args[4], args[5]);
+  drawWorldBuildingArt(args[0], args[1], args[2], args[3], args[4], args[5], this);
   updateDoorLore(args[1]);
   return r;
 };

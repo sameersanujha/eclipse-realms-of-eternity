@@ -622,3 +622,14 @@ body{font-family:var(--serif)}
   .bars { width:110px; }
   .ab { width:34px; height:34px; }
 }
+
+/* Open-world building count (proof line for the owner) */
+.hud-buildings{font-family:var(--mono);font-size:10px;letter-spacing:1px;color:#c9b98a;
+  background:rgba(6,7,11,.8);border:1px solid #3d3a30;border-radius:4px;padding:4px 8px;
+  white-space:nowrap;pointer-events:none}
+@media (max-width:700px){.hud-buildings{font-size:8px;padding:2px 5px}}
+
+/* Admin speed slider */
+.admin-speed{width:100%;margin:4px 0 2px;accent-color:#d8b45a;cursor:pointer}
+.admin-speed-scale{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;
+  letter-spacing:1px;color:#8a8272;margin-bottom:10px}

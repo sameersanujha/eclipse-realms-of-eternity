@@ -3,6 +3,7 @@ import {
 } from './data.js';
 import { mulberry32, fbm, hash2, clamp, randInt, rand, pick } from './utils.js';
 import { TOWNS } from './d_towns.js';
+import { placeWorldBuildings } from './world_buildings.js';
 
 const VILLAGE = { x: 17, y: 24, w: 17, h: 14 };
 
@@ -143,6 +144,8 @@ export class World {
     this.buildSanctum();
     this.placeNpcs();
     this.buildTowns();
+    this.worldBuildings = [];
+    placeWorldBuildings(this);
   }
 
   buildVillage() {
@@ -610,6 +613,12 @@ export class World {
     if (!resolve(ent.x, ny)) ent.y = ny;
     ent.x = clamp(ent.x, TILE * 2 + radius, (WORLD_W - 2) * TILE - radius);
     ent.y = clamp(ent.y, TILE * 2 + radius, (WORLD_H - 2) * TILE - radius);
+  }
+
+  // Admin phase: move with no collision, but stay inside the map.
+  moveThrough(ent, dx, dy, radius = 10) {
+    ent.x = clamp(ent.x + dx, TILE * 2 + radius, (WORLD_W - 2) * TILE - radius);
+    ent.y = clamp(ent.y + dy, TILE * 2 + radius, (WORLD_H - 2) * TILE - radius);
   }
 
   lineOfSight(x1, y1, x2, y2) {

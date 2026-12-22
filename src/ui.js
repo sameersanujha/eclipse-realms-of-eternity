@@ -40,6 +40,7 @@ export class UI {
       progressToast: $('progressToast'), progressLabel: $('progressLabel'), progressFill: $('progressFill'),
       classGrid: $('classGrid'), classDetail: $('classDetail'), btnStart: $('btnStart'),
       metaInfo: $('metaInfo'), portraitCanvas: $('portraitCanvas'),
+      hudBuildings: $('hudBuildings'),
     };
     this.buildAbilityBar();
     this.buildSoundButton();
@@ -258,6 +259,10 @@ export class UI {
     this.el.hudGold.textContent = '◈ ' + fmt(p.gold);
     this.el.hudBiome.textContent = BIOMES[g.currentBiome].name;
     this.el.minimapLabel.textContent = BIOMES[g.currentBiome].name;
+    if (this.el.hudBuildings) {
+      const n = (g.world.worldBuildings || []).length;
+      this.el.hudBuildings.textContent = 'World buildings: ' + n;
+    }
     const clock = g.dayLabel();
     if (clock !== this.lastClock) { this.el.clock.textContent = clock; this.lastClock = clock; }
     this.drawPortrait();
@@ -679,6 +684,7 @@ export class UI {
           <div class="admin-grid">
             <button class="btn ${g.admin.godMode ? 'primary' : ''}" data-act="god">God Mode <b>${g.admin.godMode ? 'ON' : 'OFF'}</b></button>
             <button class="btn ${g.admin.oneShot ? 'primary' : ''}" data-act="oneshot">One-Shot <b>${g.admin.oneShot ? 'ON' : 'OFF'}</b></button>
+            <button class="btn ${g.admin.phase ? 'primary' : ''}" data-act="phase">Phase Through Walls <b>${g.admin.phase ? 'ON' : 'OFF'}</b></button>
             <button class="btn" data-act="level">+5 Levels</button>
             <button class="btn" data-act="gold">+5000 Gold</button>
             <button class="btn" data-act="heal">Full Restore</button>
@@ -687,6 +693,9 @@ export class UI {
             <button class="btn" data-act="boss">Summon a Boss</button>
             <button class="btn" data-act="clear">Clear Hostiles</button>
           </div>
+          <div class="sect-title">Hero speed <span id="adminSpeedVal" style="color:var(--gold)">${g.admin.speedMul || 1}×</span></div>
+          <input class="admin-speed" id="adminSpeed" type="range" min="1" max="20" step="1" value="${g.admin.speedMul || 1}" aria-label="Hero speed multiplier" />
+          <div class="admin-speed-scale"><span>1×</span><span>10×</span><span>20×</span></div>
           <div class="sect-title">Travel the realms</div>
           <div class="admin-grid small">
             ${BIOMES.map((b, i) => `<button class="btn ghost" data-biome="${i}">${b.name}</button>`).join('')}
@@ -740,11 +749,12 @@ export class UI {
     } else if (name === 'admin') {
       wrap.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => {
         const act = b.dataset.act;
-        if (act === 'god' || act === 'oneshot') {
-          const key = act === 'god' ? 'godMode' : 'oneShot';
+        if (act === 'god' || act === 'oneshot' || act === 'phase') {
+          const key = act === 'god' ? 'godMode' : act === 'phase' ? 'phase' : 'oneShot';
           this.game.adminToggle(key);
           b.classList.toggle('primary', this.game.admin[key]);
-          b.innerHTML = `${act === 'god' ? 'God Mode' : 'One-Shot'} <b>${this.game.admin[key] ? 'ON' : 'OFF'}</b>`;
+          const label = act === 'god' ? 'God Mode' : act === 'phase' ? 'Phase Through Walls' : 'One-Shot';
+          b.innerHTML = `${label} <b>${this.game.admin[key] ? 'ON' : 'OFF'}</b>`;
         } else if (act === 'level') this.game.adminLevel(5);
         else if (act === 'gold') this.game.adminGold(5000);
         else if (act === 'heal') this.game.adminHeal();
@@ -755,6 +765,14 @@ export class UI {
         else if (act === 'boss') this.game.adminSpawnBoss();
         else if (act === 'clear') this.game.adminClear();
       }));
+      const speed = wrap.querySelector('#adminSpeed');
+      if (speed) {
+        const val = wrap.querySelector('#adminSpeedVal');
+        speed.addEventListener('input', () => {
+          this.game.adminSpeed(speed.value);
+          if (val) val.textContent = `${speed.value}×`;
+        });
+      }
       wrap.querySelectorAll('[data-biome]').forEach((b) => b.addEventListener('click', () => {
         this.game.adminTeleport(Number(b.dataset.biome));
       }));
@@ -1178,6 +1196,33 @@ export class UI {
     this.game.paused = true;
     wrap.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => this.closePanels()));
     wrap.querySelectorAll('[data-opt]').forEach((b) => b.addEventListener('click', () => opts[Number(b.dataset.opt)].act()));
+  }
+
+  // The lore of an open-world building, read at its door.
+  buildingLore(b) {
+    if (!b) return;
+    this.closePanels();
+    const glyph = {
+      cottage: '🏠', farm: '🌾', barn: '🌾', tower: '🗼', mill: '🌬', shrine: '⛩',
+      smithy: '🔨', ruin: '🏚', hermit: '🛆', hamlet: '🏘',
+    }[b.type] || '🏠';
+    const wrap = document.createElement('div');
+    wrap.className = 'panel-wrap';
+    wrap.innerHTML = `<div class="panel dlg">
+      <div class="panel-body">
+        <div class="speaker"><div class="sp-face">${glyph}</div>
+          <div><div class="sp-name">${b.name}</div><div class="sp-role">${b.typeLabel}${b.group ? ' · Hollowbrook' : ' · the open road'}</div></div>
+          <button class="x" data-close="1" style="margin-left:auto;background:none;border:1px solid #3a362e;color:#a09a88;width:28px;height:28px">✕</button>
+        </div>
+        <div class="sp-text">“${b.lore}”</div>
+        <div class="opts"><button class="opt" data-opt="0">Step back</button></div>
+      </div></div>`;
+    this.el.overlays.appendChild(wrap);
+    this.el.overlays.style.pointerEvents = 'auto';
+    this.activePanel = 'dialogue';
+    this.game.paused = true;
+    wrap.querySelectorAll('[data-close]').forEach((el) => el.addEventListener('click', () => this.closePanels()));
+    wrap.querySelectorAll('[data-opt]').forEach((el) => el.addEventListener('click', () => this.closePanels()));
   }
 
   healerDialog(npc) { this.openDialogue(npc); }

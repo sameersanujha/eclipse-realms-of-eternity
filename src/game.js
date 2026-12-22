@@ -71,8 +71,9 @@ export class Game {
     this.lastSave = 0;
     this.rareSpawned = 0;
     this.tipsShown = {};
-    this.admin = { godMode: false, oneShot: false };
+    this.admin = { godMode: false, oneShot: false, phase: false, speedMul: 1 };
     this.runes = [];
+    this._townsSeen = new Set();
   }
 
   // ======================= SETUP =======================
@@ -95,7 +96,7 @@ export class Game {
     this.timers = [];
     this.allies = [];
     this.afterimages = [];
-    this.admin = { godMode: false, oneShot: false };
+    this.admin = { godMode: false, oneShot: false, phase: false, speedMul: 1 };
     this.runes = [];
     this.questState = {};
     this.bossRecords = {};
@@ -1439,7 +1440,8 @@ export class Game {
       }
       return;
     }
-    if (t.dialog === 'plot') this.ui.plotDialog(t.plot);
+    if (t.dialog === 'lore') this.ui.buildingLore(t.building);
+    else if (t.dialog === 'plot') this.ui.plotDialog(t.plot);
     else if (t.dialog === 'board') this.ui.openDialogue(t);
     else if (t.dialog === 'healer') this.ui.healerDialog(t);
     else if (t.dialog === 'inn') this.ui.innDialog(t);
@@ -1646,8 +1648,15 @@ export class Game {
   adminToggle(key) {
     this.admin[key] = !this.admin[key];
     const on = this.admin[key];
-    this.ui.toast(`${key === 'godMode' ? 'God mode' : 'One-shot'} ${on ? 'enabled' : 'disabled'}`, on ? 'good' : 'bad');
+    const label = key === 'godMode' ? 'God mode' : key === 'phase' ? 'Phasing' : 'One-shot';
+    this.ui.toast(`${label} ${on ? 'enabled' : 'disabled'}`, on ? 'good' : 'bad');
     this.ui.refreshHUD();
+  }
+
+  adminSpeed(v) {
+    const n = Math.min(20, Math.max(1, Number(v) || 1));
+    this.admin.speedMul = n;
+    this.ui.toast(`Hero speed: ${n}×`, 'good');
   }
 
   adminLevel(n = 5) {
