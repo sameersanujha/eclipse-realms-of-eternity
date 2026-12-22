@@ -1,0 +1,104 @@
+name: patch-polish
+on:
+  push:
+    paths:
+      - '.github/workflows/patch-polish.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Apply polish patch, commit and remove workflow
+        run: |
+          python3 - <<'PYEOF'
+          import sys, os
+          root = '.'
+          def p(rel): return os.path.join(root, rel)
+          def sub(rel, pairs):
+              path = p(rel)
+              s = open(path, encoding='utf-8').read()
+              for old, new in pairs:
+                  assert s.count(old) == 1, (rel, old[:60], s.count(old))
+                  s = s.replace(old, new)
+              open(path, 'w', encoding='utf-8').write(s)
+
+          sub('src/world.js', [
+          ("import { TOWNS } from './d_towns.js';\n",
+           "import { TOWNS } from './d_towns.js';\nimport { placeWorldBuildings } from './world_buildings.js';\n"),
+          ("    this.placeNpcs();\n    this.buildTowns();\n  }\n",
+           "    this.placeNpcs();\n    this.buildTowns();\n    this.worldBuildings = [];\n    placeWorldBuildings(this);\n  }\n"),
+          ("  lineOfSight(x1, y1, x2, y2) {",
+           "  // Admin phase: move with no collision, but stay inside the map.\n  moveThrough(ent, dx, dy, radius = 10) {\n    ent.x = clamp(ent.x + dx, TILE * 2 + radius, (WORLD_W - 2) * TILE - radius);\n    ent.y = clamp(ent.y + dy, TILE * 2 + radius, (WORLD_H - 2) * TILE - radius);\n  }\n\n  lineOfSight(x1, y1, x2, y2) {"),
+          ])
+
+          sub('src/game.js', [
+          ("    this.tipsShown = {};\n    this.admin = { godMode: false, oneShot: false };\n    this.runes = [];\n  }",
+           "    this.tipsShown = {};\n    this.admin = { godMode: false, oneShot: false, phase: false, speedMul: 1 };\n    this.runes = [];\n    this._townsSeen = new Set();\n  }"),
+          ("    this.afterimages = [];\n    this.admin = { godMode: false, oneShot: false };\n    this.runes = [];",
+           "    this.afterimages = [];\n    this.admin = { godMode: false, oneShot: false, phase: false, speedMul: 1 };\n    this.runes = [];"),
+          ("    if (t.dialog === 'plot') this.ui.plotDialog(t.plot);",
+           "    if (t.dialog === 'lore') this.ui.buildingLore(t.building);\n    else if (t.dialog === 'plot') this.ui.plotDialog(t.plot);"),
+          ("    this.ui.toast(`${key === 'godMode' ? 'God mode' : 'One-shot'} ${on ? 'enabled' : 'disabled'}`, on ? 'good' : 'bad');\n    this.ui.refreshHUD();\n  }\n",
+           "    const label = key === 'godMode' ? 'God mode' : key === 'phase' ? 'Phasing' : 'One-shot';\n    this.ui.toast(`${label} ${on ? 'enabled' : 'disabled'}`, on ? 'good' : 'bad');\n    this.ui.refreshHUD();\n  }\n\n  adminSpeed(v) {\n    const n = Math.min(20, Math.max(1, Number(v) || 1));\n    this.admin.speedMul = n;\n    this.ui.toast(`Hero speed: ${n}×`, 'good');\n  }\n"),
+          ])
+
+          sub('src/ui.js', [
+          ("      metaInfo: $('metaInfo'), portraitCanvas: $('portraitCanvas'),\n",
+           "      metaInfo: $('metaInfo'), portraitCanvas: $('portraitCanvas'),\n      hudBuildings: $('hudBuildings'),\n"),
+          ("    this.el.minimapLabel.textContent = BIOMES[g.currentBiome].name;\n    const clock = g.dayLabel();",
+           "    this.el.minimapLabel.textContent = BIOMES[g.currentBiome].name;\n    if (this.el.hudBuildings) {\n      const n = (g.world.worldBuildings || []).length;\n      this.el.hudBuildings.textContent = 'World buildings: ' + n;\n    }\n    const clock = g.dayLabel();"),
+          ("            <button class=\"btn ${g.admin.oneShot ? 'primary' : ''}\" data-act=\"oneshot\">One-Shot <b>${g.admin.oneShot ? 'ON' : 'OFF'}</b></button>\n",
+           "            <button class=\"btn ${g.admin.oneShot ? 'primary' : ''}\" data-act=\"oneshot\">One-Shot <b>${g.admin.oneShot ? 'ON' : 'OFF'}</b></button>\n            <button class=\"btn ${g.admin.phase ? 'primary' : ''}\" data-act=\"phase\">Phase Through Walls <b>${g.admin.phase ? 'ON' : 'OFF'}</b></button>\n"),
+          ("            <button class=\"btn\" data-act=\"clear\">Clear Hostiles</button>\n          </div>\n          <div class=\"sect-title\">Travel the realms</div>",
+           "            <button class=\"btn\" data-act=\"clear\">Clear Hostiles</button>\n          </div>\n          <div class=\"sect-title\">Hero speed <span id=\"adminSpeedVal\" style=\"color:var(--gold)\">${g.admin.speedMul || 1}×</span></div>\n          <input class=\"admin-speed\" id=\"adminSpeed\" type=\"range\" min=\"1\" max=\"20\" step=\"1\" value=\"${g.admin.speedMul || 1}\" aria-label=\"Hero speed multiplier\" />\n          <div class=\"admin-speed-scale\"><span>1×</span><span>10×</span><span>20×</span></div>\n          <div class=\"sect-title\">Travel the realms</div>"),
+          ("        if (act === 'god' || act === 'oneshot') {\n          const key = act === 'god' ? 'godMode' : 'oneShot';\n          this.game.adminToggle(key);\n          b.classList.toggle('primary', this.game.admin[key]);\n          b.innerHTML = `${act === 'god' ? 'God Mode' : 'One-Shot'} <b>${this.game.admin[key] ? 'ON' : 'OFF'}</b>`;\n",
+           "        if (act === 'god' || act === 'oneshot' || act === 'phase') {\n          const key = act === 'god' ? 'godMode' : act === 'phase' ? 'phase' : 'oneShot';\n          this.game.adminToggle(key);\n          b.classList.toggle('primary', this.game.admin[key]);\n          const label = act === 'god' ? 'God Mode' : act === 'phase' ? 'Phase Through Walls' : 'One-Shot';\n          b.innerHTML = `${label} <b>${this.game.admin[key] ? 'ON' : 'OFF'}</b>`;\n"),
+          ("        else if (act === 'clear') this.game.adminClear();\n      }));\n      wrap.querySelectorAll('[data-biome]')",
+           "        else if (act === 'clear') this.game.adminClear();\n      }));\n      const speed = wrap.querySelector('#adminSpeed');\n      if (speed) {\n        const val = wrap.querySelector('#adminSpeedVal');\n        speed.addEventListener('input', () => {\n          this.game.adminSpeed(speed.value);\n          if (val) val.textContent = `${speed.value}×`;\n        });\n      }\n      wrap.querySelectorAll('[data-biome]')"),
+          ("  healerDialog(npc) { this.openDialogue(npc); }\n",
+           "  // The lore of an open-world building, read at its door.\n  buildingLore(b) {\n    if (!b) return;\n    this.closePanels();\n    const glyph = {\n      cottage: '🏠', farm: '🌾', barn: '🌾', tower: '🗼', mill: '🌬', shrine: '⛩',\n      smithy: '🔨', ruin: '🏚', hermit: '🛆', hamlet: '🏘',\n    }[b.type] || '🏠';\n    const wrap = document.createElement('div');\n    wrap.className = 'panel-wrap';\n    wrap.innerHTML = `<div class=\"panel dlg\">\n      <div class=\"panel-body\">\n        <div class=\"speaker\"><div class=\"sp-face\">${glyph}</div>\n          <div><div class=\"sp-name\">${b.name}</div><div class=\"sp-role\">${b.typeLabel}${b.group ? ' · Hollowbrook' : ' · the open road'}</div></div>\n          <button class=\"x\" data-close=\"1\" style=\"margin-left:auto;background:none;border:1px solid #3a362e;color:#a09a88;width:28px;height:28px\">✕</button>\n        </div>\n        <div class=\"sp-text\">“${b.lore}”</div>\n        <div class=\"opts\"><button class=\"opt\" data-opt=\"0\">Step back</button></div>\n      </div></div>`;\n    this.el.overlays.appendChild(wrap);\n    this.el.overlays.style.pointerEvents = 'auto';\n    this.activePanel = 'dialogue';\n    this.game.paused = true;\n    wrap.querySelectorAll('[data-close]').forEach((el) => el.addEventListener('click', () => this.closePanels()));\n    wrap.querySelectorAll('[data-opt]').forEach((el) => el.addEventListener('click', () => this.closePanels()));\n  }\n\n  healerDialog(npc) { this.openDialogue(npc); }\n"),
+          ])
+
+          css_path = 'css/style.css'
+          s = open(css_path, encoding='utf-8').read()
+          if '.hud-buildings' not in s:
+              s += "\n/* Open-world building count (proof line for the owner) */\n.hud-buildings{font-family:var(--mono);font-size:10px;letter-spacing:1px;color:#c9b98a;\n  background:rgba(6,7,11,.8);border:1px solid #3d3a30;border-radius:4px;padding:4px 8px;\n  white-space:nowrap;pointer-events:none}\n@media (max-width:700px){.hud-buildings{font-size:8px;padding:2px 5px}}\n\n/* Admin speed slider */\n.admin-speed{width:100%;margin:4px 0 2px;accent-color:#d8b45a;cursor:pointer}\n.admin-speed-scale{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;\n  letter-spacing:1px;color:#8a8272;margin-bottom:10px}\n"
+              open(css_path, 'w', encoding='utf-8').write(s)
+
+          sub('index.html', [
+          ("        <div class=\"clock\" id=\"clock\">☀ Day</div>\n      </div>\n",
+           "        <div class=\"clock\" id=\"clock\">☀ Day</div>\n      </div>\n      <div class=\"hud-buildings\" id=\"hudBuildings\">World buildings: 0</div>\n"),
+          ("<script type=\"module\" src=\"src/town_art.js\"></script>\n",
+           "<script type=\"module\" src=\"src/town_art.js\"></script>\n<script type=\"module\" src=\"src/town_life.js\"></script>\n"),
+          ])
+
+          sub('sw.js', [
+          ("const CACHE = 'eclipse-v26';", "const CACHE = 'eclipse-v27';"),
+          ("'./src/town_art.js',", "'./src/town_art.js','./src/town_life.js',"),
+          ])
+
+          sub('src/town_art.js', [
+          ("import { updateDoorLore } from './door_lore.js';\n",
+           "import { updateDoorLore } from './door_lore.js';\nimport { drawLitWindows, buildingSeed } from './town_life.js';\nimport { hash2 } from './utils.js';\n"),
+          ("    ctx.drawImage(rec.img, x - w / 2, y, w, h);\n  }\n}\n\nfunction drawTownArt",
+           "    ctx.drawImage(rec.img, x - w / 2, y, w, h);\n    drawLitWindows(ctx, game, x - w / 2, y, w, h, buildingSeed(x, y));\n  }\n}\n\nfunction drawTownArt"),
+          ("function drawWorldBuildingArt(ctx, game, viewX, viewY, halfW, halfH) {\n",
+           "const GROUND_BY_REGION = [T.GRASS, T.DARKGRASS, T.SAND, T.SNOW, T.SCORCHED, T.DEADGRASS, T.CLOUD, T.VOIDSTONE];\n\nfunction drawWorldBuildingArt(ctx, game, viewX, viewY, halfW, halfH, renderer) {\n"),
+          ("    const w = b.w * TILE, h = b.h * TILE;\n    const x = b.x * TILE + w / 2, y = b.y * TILE + h * 0.18;\n    if (vx1 && (x - w > vx1 || x + w < vx0 || y + h < vy0 || y > vy1)) continue;\n    ctx.save();\n    ctx.globalAlpha = 0.22;\n    ctx.fillStyle = '#000';\n    ctx.beginPath();\n    ctx.ellipse(x, y + h * 0.92, w * 0.44, Math.max(4, h * 0.07), 0, 0, Math.PI * 2);\n    ctx.fill();\n    ctx.restore();\n    ctx.drawImage(rec.img, x - w / 2, y, w, h);\n  }\n",
+           "    const w = b.w * TILE, h = b.h * TILE;\n    const x = b.x * TILE + w / 2, y = b.y * TILE;\n    if (vx1 && (x - w > vx1 || x + w < vx0 || y + h < vy0 || y > vy1)) continue;\n    // paint out the wall-tile bricks under the footprint before the picture\n    if (renderer && renderer.tileCache) {\n      const ground = GROUND_BY_REGION[world.regionAt(b.x, b.y)] || T.GRASS;\n      const tiles = renderer.tileCache.get(ground);\n      if (tiles) {\n        for (let ty = b.y; ty < b.y + b.h; ty++) {\n          for (let tx = b.x; tx < b.x + b.w; tx++) {\n            if (b.door && tx === b.door.x && ty === b.door.y) continue;\n            const img = tiles[Math.floor(4 * hash2(tx, ty, world.seed)) % 4];\n            if (img) ctx.drawImage(img, tx * TILE, ty * TILE);\n          }\n        }\n      }\n    }\n    ctx.save();\n    ctx.globalAlpha = 0.22;\n    ctx.fillStyle = '#000';\n    ctx.beginPath();\n    ctx.ellipse(x, y + h - 2, w * 0.44, Math.max(4, h * 0.07), 0, 0, Math.PI * 2);\n    ctx.fill();\n    ctx.restore();\n    ctx.drawImage(rec.img, x - w / 2, y, w, h);\n    drawLitWindows(ctx, game, x - w / 2, y, w, h, buildingSeed(b.x, b.y));\n  }\n"),
+          ("  drawWorldBuildingArt(args[0], args[1], args[2], args[3], args[4], args[5]);",
+           "  drawWorldBuildingArt(args[0], args[1], args[2], args[3], args[4], args[5], this);"),
+          ])
+          print('patched ok')
+          PYEOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/patch-polish.yml
+          git add src/world.js src/game.js src/ui.js css/style.css index.html sw.js src/town_art.js
+          git commit -m "Polish: cover building footprint with ground, sync newer world/game/ui/index, sw v27"
+          git push
