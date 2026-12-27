@@ -7,6 +7,7 @@ import { Audio } from './audio.js';
 import { Renderer } from './render.js';
 import { heroFrame, heroAnimState, unitFrame } from './hero-anim.js';
 import { WorldMap } from './world_map.js';
+import { CLASSES } from './data.js';
 
 const canvas = document.getElementById('game');
 const audio = new Audio();
@@ -26,9 +27,190 @@ ui.openPanel = (name) => {
     return;
   }
   openPanelBase(name);
+  if (name === 'pause' && ui.activePanel === 'pause') enhancePausePanel();
 };
 const closePanelsBase = ui.closePanels.bind(ui);
 ui.closePanels = () => { worldMap.close(); closePanelsBase(); };
+
+// ---------------- polish layer: saves, tips, hit-stop ----------------
+// These small wrappers sit next to the game loop, so the core modules
+// (game.js, ui.js) stay untouched.
+const SAVE_KEY_NAME = 'eclipse_save_v1';
+const SAVE_VERSION = 2;
+
+// Save: keep the v1 data and add a version, a timestamp and the tip flags.
+// Older saves still load; missing fields get safe defaults.
+const saveBase = game.save.bind(game);
+game.save = () => {
+  const before = game.lastSave;
+  saveBase();
+  const ok = game.lastSave !== before;
+  if (ok) {
+    try {
+      const d = JSON.parse(localStorage.getItem(SAVE_KEY_NAME));
+      if (d) {
+        d.v = SAVE_VERSION;
+        d.savedAt = Date.now();
+        d.tipsShown = game.tipsShown || {};
+        localStorage.setItem(SAVE_KEY_NAME, JSON.stringify(d));
+      }
+    } catch { /* keep the save the base wrote */ }
+  }
+  return ok;
+};
+
+const loadBase = game.load.bind(game);
+game.load = () => {
+  if (!loadBase()) return false;
+  try {
+    const d = JSON.parse(localStorage.getItem(SAVE_KEY_NAME) || 'null');
+    game.tipsShown = (d && d.tipsShown) || {};
+  } catch { game.tipsShown = {}; }
+  return true;
+};
+
+game.saveSummary = () => {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY_NAME);
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    if (!d || !d.classId || !d.player) return null;
+    return { classId: d.classId, level: d.player.level || 1, playTime: d.player.playTime || 0 };
+  } catch { return null; }
+};
+
+game.exportSave = () => {
+  try { return localStorage.getItem(SAVE_KEY_NAME); } catch { return null; }
+};
+
+game.importSave = (text) => {
+  try {
+    const d = JSON.parse(text);
+    if (!d || !d.classId || !d.player) return false;
+    localStorage.setItem(SAVE_KEY_NAME, JSON.stringify(d));
+    return game.load();
+  } catch { return false; }
+};
+
+// Continue button: show the class, level and play time from the save.
+const showMenuBase = ui.showMenu.bind(ui);
+const refreshContinue = () => {
+  const btn = document.getElementById('btnContinue');
+  if (!btn) return;
+  const sum = game.saveSummary();
+  btn.disabled = !sum;
+  if (sum) {
+    const cls = CLASSES.find((c) => c.id === sum.classId);
+    btn.textContent = `Continue — ${cls ? cls.name : sum.classId}, level ${sum.level} · ${Math.floor((sum.playTime || 0) / 60)}m`;
+  } else {
+    btn.textContent = 'Continue';
+  }
+};
+ui.showMenu = () => { showMenuBase(); refreshContinue(); };
+
+ui.exportSave = () => {
+  const text = game.exportSave();
+  if (!text) { ui.toast('No save to export.', 'bad'); return; }
+  const p = game.player;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.download = `eclipse-save-${p ? p.classId : 'hero'}-lv${p ? p.level : 1}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  ui.toast('Save exported as a file.', 'good');
+};
+
+ui.importSave = () => {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'application/json,.json';
+  input.addEventListener('change', () => {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (game.importSave(String(reader.result))) {
+        ui.closePanels();
+        ui.refreshHUD();
+        ui.refreshQuestTracker();
+        audio.setBiome(game.currentBiome);
+        ui.toast('Save imported. Welcome back.', 'good');
+      } else {
+        ui.toast('That file is not an Eclipse save.', 'bad');
+      }
+    };
+    reader.readAsText(file);
+  });
+  input.click();
+};
+
+// Pause panel: honest save feedback, Export Save and Import Save buttons.
+function enhancePausePanel() {
+  const wrap = document.querySelector('#overlays .panel-wrap');
+  if (!wrap) return;
+  let anchor = wrap.querySelector('[data-act="save"]');
+  if (anchor) {
+    const fresh = anchor.cloneNode(true);
+    anchor.replaceWith(fresh);
+    fresh.addEventListener('click', () => {
+      const ok = game.save();
+      ui.toast(ok ? 'Game saved.' : 'Save failed — browser storage is blocked.', ok ? 'good' : 'bad');
+    });
+    anchor = fresh;
+  }
+  if (anchor) {
+    const exportBtn = document.createElement('button');
+    exportBtn.className = 'btn';
+    exportBtn.textContent = 'Export Save';
+    exportBtn.addEventListener('click', () => ui.exportSave());
+    const importBtn = document.createElement('button');
+    importBtn.className = 'btn';
+    importBtn.textContent = 'Import Save';
+    importBtn.addEventListener('click', () => ui.importSave());
+    anchor.insertAdjacentElement('afterend', exportBtn);
+    exportBtn.insertAdjacentElement('afterend', importBtn);
+  }
+  const note = wrap.querySelector('.sys-note');
+  if (note) note.textContent = 'Autosaves every 25 seconds and when you leave the tab. Progress is stored in this browser. Export it to keep a copy.';
+}
+
+// First-time tips: each one shows once per save, at the moment it helps.
+game.tip = (key, html) => {
+  if (!game.tipsShown) game.tipsShown = {};
+  if (game.tipsShown[key]) return;
+  game.tipsShown[key] = true;
+  ui.toast(html);
+};
+
+const collectItemBase = game.collectItem.bind(game);
+game.collectItem = (item) => {
+  collectItemBase(item);
+  game.tip('loot', 'New gear! Press <b>I</b> to open the satchel and equip it.');
+};
+
+function updateTips() {
+  const p = game.player;
+  if (!p || p.dead) return;
+  if (p.kills >= 1) game.tip('kill', 'First kill. Enemies drop gold and gear — walk over the drops to collect them.');
+  if (p.skillPoints > 0) game.tip('skill', 'You have an unused skill point. Press <b>C</b> to open the Hero panel.');
+  if (p.hp < p.s.hp * 0.3) game.tip('lowhp', 'Low health. Press <b>1</b> to drink a health potion.');
+  if (game.world.isVillage(p.x, p.y)) game.tip('village', 'The village is safe. Talk to its people with <b>F</b>. Press <b>M</b> for the world map.');
+}
+
+// Hit-stop: a short world freeze on a killing blow or a critical hit.
+let hitstop = 0;
+const killEnemyBase = game.killEnemy.bind(game);
+game.killEnemy = (e, silent) => {
+  if (!e.dead) hitstop = Math.max(hitstop, e.isBoss ? 0.16 : 0.07);
+  killEnemyBase(e, silent);
+};
+const floatTextBase = game.floatText.bind(game);
+game.floatText = (value, x, y, color, crit) => {
+  if (color === '#ffd76a' && crit) hitstop = Math.max(hitstop, 0.035);
+  floatTextBase(value, x, y, color, crit);
+};
 
 // Per-state hero art: assets/characters/heroes/<hero>/<state>.png when it exists,
 // otherwise the original single sprite. Enemies, bosses and NPCs get one image
@@ -77,12 +259,15 @@ ui.showMenu();
 function beginGame(classId, seed) {
   audio.init();
   game.newGame(classId, seed);
+  game.tipsShown = {};
+  hitstop = 0;
   ui.hideMenu();
   ui.closePanels();
   started = true;
   audio.setBiome(game.currentBiome);
   input.keys.clear();
   input.mouse.left = false;
+  game.tip('move', 'Move with <b>WASD</b> and attack with <b>left click</b>. Press <b>Esc</b> for the menu.');
 }
 
 document.getElementById('btnNew').addEventListener('click', () => {
@@ -95,6 +280,7 @@ document.getElementById('btnContinue').addEventListener('click', () => {
   if (game.load()) {
     ui.hideMenu();
     started = true;
+    hitstop = 0;
     audio.setBiome(game.currentBiome);
     audio.sfx('quest');
   } else {
@@ -123,6 +309,12 @@ window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   if (!started) return;
+  if (k === 'f5') {
+    e.preventDefault();
+    const ok = game.save();
+    ui.toast(ok ? 'Game saved.' : 'Save failed — browser storage is blocked.', ok ? 'good' : 'bad');
+    return;
+  }
   if (k === 'escape') {
     if (ui.activePanel) ui.closePanels();
     else if (!game.player.dead) ui.openPanel('pause');
@@ -253,7 +445,13 @@ function frame(now) {
       input.mouse.wy = w.y;
     }
     if (input.touchAttack) input.mouse.left = true;
-    game.update(dt, input);
+    if (hitstop > 0) {
+      // Hit-stop: the world holds still for a moment after a heavy blow.
+      hitstop = Math.max(0, hitstop - dt);
+    } else {
+      game.update(dt, input);
+      updateTips();
+    }
     renderer.draw(dt);
     audio.update();
     audio.setBiome(game.currentBiome);
@@ -262,6 +460,16 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+// Flush the save when the tab is hidden or closed. The 25-second autosave
+// alone can lose a few minutes of play.
+function flushSave() {
+  if (started && game.player && game.world && !game.player.dead) game.save();
+}
+window.addEventListener('pagehide', flushSave);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') flushSave();
+});
 
 // expose for debugging in the console without polluting gameplay
 window.ECLIPSE = { game, ui, renderer };
